@@ -33,3 +33,14 @@ Confeitaria Lissiê pelo celular, no tempo livre.
 Publicado em https://luffymonteiro-hub.github.io/lissi--custos/
 (GitHub Pages, branch `main`, pasta `/ (root)`).
 Responsável: Analista de Custos.
+- **Dashboard de indicadores (14/12):** área "📊 Indicadores" dentro do
+  próprio site, alimentada só pelos dados preenchidos — receitas com
+  custo calculado, custo médio por unidade, margem média vs preço dela,
+  alerta de receitas abaixo de 2× o custo, distribuição do custo
+  (ingredientes × trabalho × operacional × embalagem, sub-receita
+  repartida), receitas mais caras/baratas, ingredientes que mais pesam
+  e variação de preço de ingrediente registrada quando ela atualiza um
+  preço (histórico local, vai junto no exportar/importar). Gráficos
+  leves em CSS, sem biblioteca externa; estado vazio ensina o que
+  preencher; vendas/encomendas e faturamento marcados "em breve", sem
+  dado inventado.
