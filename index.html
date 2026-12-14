@@ -71,20 +71,20 @@ details summary{cursor:pointer;font-weight:700;color:var(--vinho);font-size:18px
 .avancado{border:1px dashed var(--borda);border-radius:12px;padding:4px 12px 12px;margin-top:16px}
 .avancado>summary{min-height:52px;display:flex;align-items:center;font-size:17px}
 @media(max-width:560px){.campos3{grid-template-columns:1fr 1fr}.sugestoes{grid-template-columns:1fr 1fr}}
-/* Confeiteirinha: aparece de vez em quando, sem cobrir campos (pointer-events none) */
-#mascote{position:fixed;right:6px;bottom:86px;width:92px;z-index:4;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease;filter:drop-shadow(0 4px 6px rgba(74,52,40,.25))}
-#mascote.visivel{opacity:.96;transform:translateY(0)}
-#mascote.andando{animation:mascoteAnda 7s ease-in-out}
-#mascote.brincando{animation:mascotePula 1.1s ease-in-out 4}
-#mascote.dormindo{animation:mascoteRespira 2.6s ease-in-out 3}
-#mascote.receita{animation:mascoteMexe 1.4s ease-in-out 4}
-#mascote.telefone{animation:mascoteBalanca 1.8s ease-in-out 3}
-@keyframes mascoteAnda{0%{transform:translateX(30px)}50%{transform:translateX(-46vw) translateY(-4px)}100%{transform:translateX(0)}}
-@keyframes mascotePula{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px) rotate(-3deg)}}
-@keyframes mascoteRespira{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
-@keyframes mascoteMexe{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg) translateY(-3px)}}
-@keyframes mascoteBalanca{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
-#mascote-btn{position:fixed;right:10px;bottom:178px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;border:2px solid var(--dourado);background:var(--branco);color:var(--vinho);font-size:16px;line-height:1;opacity:.85}
+/* Confeiteirinha discreta com animacao 3D leve: menor, rara, nunca sobre campos */
+#mascote{position:fixed;right:4px;bottom:74px;width:62px;z-index:3;pointer-events:none;opacity:0;transform:perspective(520px) translateY(10px) translateZ(-40px) rotateY(-10deg);transform-origin:50% 85%;transition:opacity .9s ease,transform .9s ease;filter:drop-shadow(0 3px 4px rgba(74,52,40,.16));will-change:transform,opacity}
+#mascote.visivel{opacity:.82;transform:perspective(520px) translateY(0) translateZ(0) rotateY(0)}
+#mascote.andando{animation:mascoteAnda3d 6.4s ease-in-out}
+#mascote.brincando{animation:mascotePula3d 1.15s ease-in-out 3}
+#mascote.dormindo{animation:mascoteRespira3d 2.8s ease-in-out 2}
+#mascote.receita{animation:mascoteMexe3d 1.5s ease-in-out 3}
+#mascote.telefone{animation:mascoteBalanca3d 1.9s ease-in-out 2}
+@keyframes mascoteAnda3d{0%{transform:perspective(520px) translateX(18px) translateZ(-55px) rotateY(-14deg) scale(.9);filter:drop-shadow(0 2px 3px rgba(74,52,40,.12))}25%{transform:perspective(520px) translateX(-13vw) translateY(-3px) translateZ(-18px) rotateY(7deg) rotateX(2deg) scale(.96)}50%{transform:perspective(520px) translateX(-27vw) translateY(0) translateZ(0) rotateY(12deg) scale(1);filter:drop-shadow(0 7px 7px rgba(74,52,40,.2))}75%{transform:perspective(520px) translateX(-13vw) translateY(-3px) translateZ(-18px) rotateY(-7deg) rotateX(2deg) scale(.96)}100%{transform:perspective(520px) translateX(0) translateZ(-35px) rotateY(-9deg) scale(.93);filter:drop-shadow(0 3px 4px rgba(74,52,40,.14))}}
+@keyframes mascotePula3d{0%,100%{transform:perspective(520px) translateY(0) rotateY(0) rotateX(0) scale(1);filter:drop-shadow(0 3px 4px rgba(74,52,40,.16))}45%{transform:perspective(520px) translateY(-11px) translateZ(28px) rotateY(-9deg) rotateX(5deg) scale(1.05);filter:drop-shadow(0 10px 8px rgba(74,52,40,.14))}70%{transform:perspective(520px) translateY(-2px) rotateY(6deg) scale(1.01)}}
+@keyframes mascoteRespira3d{0%,100%{transform:perspective(520px) rotateX(0) rotateY(0) scale(1)}50%{transform:perspective(520px) rotateX(4deg) rotateY(-5deg) translateZ(10px) scale(1.025)}}
+@keyframes mascoteMexe3d{0%,100%{transform:perspective(520px) rotateY(0) rotateX(0) translateY(0)}50%{transform:perspective(520px) rotateY(11deg) rotateX(4deg) translateY(-2px) translateZ(14px)}}
+@keyframes mascoteBalanca3d{0%,100%{transform:perspective(520px) rotateY(0) rotateX(0)}50%{transform:perspective(520px) rotateY(-11deg) rotateX(3deg) translateZ(12px)}}
+#mascote-btn{position:fixed;right:10px;bottom:142px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;border:2px solid var(--dourado);background:var(--branco);color:var(--vinho);font-size:16px;line-height:1;opacity:.85}
 @media(prefers-reduced-motion:reduce){#mascote{transition:none;animation:none!important}}
 </style>
 </head>
@@ -445,12 +445,12 @@ var poses=["andando","brincando","dormindo","receita","telefone"],i=0,timer=null
   img.src=MASCOTE_IMG[pose];
   img.className="";void img.offsetWidth;
   img.classList.add("visivel");if(!reduzido)img.classList.add(pose);
-  setTimeout(esconder,pose==="andando"?7200:5600);
-  timer=setTimeout(mostrar,16000+Math.random()*14000);
+  setTimeout(esconder,pose==="andando"?6600:4700);
+  timer=setTimeout(mostrar,48000+Math.random()*32000);
  }
  function aplicar(){
-  btn.style.opacity=ligado?".85":".4";
-  if(ligado){clearTimeout(timer);timer=setTimeout(mostrar,2500)}
+  btn.style.opacity=ligado?".55":".3";
+  if(ligado){clearTimeout(timer);timer=setTimeout(mostrar,9000)}
   else{clearTimeout(timer);esconder()}
  }
  btn.addEventListener("click",function(){
