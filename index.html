@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Custos — Lissiê</title>
+<meta name="description" content="Controle de custos da Confeitaria Lissiê. Preencha os custos e veja a margem de cada produto.">
+<style>
+  :root{
+    --creme:#F7F0E3; --vinho:#6E1A26; --dourado:#B08D4A; --texto:#4A3428;
+    --branco:#FFFDF8; --verde:#2E7D4F; --vermelho:#B3261E; --borda:#E3D5BE;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; background:var(--creme); color:var(--texto);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px; line-height:1.45}
+  header{background:var(--vinho); color:var(--creme); padding:22px 18px 18px; text-align:center}
+  header h1{margin:0; font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:34px; font-weight:600}
+  header p{margin:4px 0 0; font-size:15px; opacity:.92}
+  .filete{width:72px;height:3px;background:var(--dourado);margin:12px auto 0;border-radius:2px}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 110px}
+  .como{background:var(--branco);border:1px solid var(--borda);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+  .como strong{color:var(--vinho)}
+  .como p{margin:6px 0}
+  #salvo{position:sticky;top:0;z-index:5;text-align:center;font-size:14px;font-weight:600;
+    color:var(--verde);background:rgba(247,240,227,.95);padding:8px 0 4px;min-height:34px}
+  .resumo{background:var(--vinho);color:var(--creme);border-radius:14px;padding:16px;margin-bottom:18px}
+  .resumo h2{margin:0 0 10px;font-size:18px;font-family:Georgia,serif;font-style:italic}
+  .resumo .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .resumo .caixa{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px 12px}
+  .resumo .rotulo{font-size:13px;opacity:.9}
+  .resumo .valor{font-size:21px;font-weight:700}
+  .resumo .nome{font-size:14px;opacity:.95}
+  h2.grupo{color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:23px;margin:26px 2px 10px}
+  .produto{background:var(--branco);border:1px solid var(--borda);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .produto h3{margin:0;font-size:18px;color:var(--vinho)}
+  .produto .tam{color:var(--dourado);font-weight:700;font-size:15px}
+  .campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+  input{width:100%;font-size:19px;padding:12px;border:2px solid var(--borda);border-radius:10px;
+    background:#FFF;color:var(--texto);outline:none}
+  input:focus{border-color:var(--dourado)}
+  .resultado{margin-top:12px;background:var(--creme);border-radius:10px;padding:10px 12px;font-size:16px}
+  .resultado .linha{display:flex;justify-content:space-between;padding:2px 0}
+  .pos{color:var(--verde);font-weight:700}
+  .neg{color:var(--vermelho);font-weight:700}
+  .acoes{position:fixed;left:0;right:0;bottom:0;background:rgba(247,240,227,.97);
+    border-top:1px solid var(--borda);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .acoes .dentro{max-width:760px;margin:0 auto;display:flex;gap:10px}
+  button{flex:1;font-size:16px;font-weight:700;padding:14px 8px;border-radius:12px;cursor:pointer}
+  .principal{background:var(--vinho);color:var(--creme);border:2px solid var(--vinho)}
+  .secundario{background:var(--branco);color:var(--vinho);border:2px solid var(--vinho)}
+  footer{text-align:center;font-size:13px;opacity:.75;padding:0 18px 20px}
+  @media (max-width:420px){ .campos{grid-template-columns:1fr 1fr} input{font-size:18px;padding:11px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lissiê</h1>
+  <p>Controle de custos — quanto sobra em cada doce</p>
+  <div class="filete"></div>
+</header>
+
+<main>
+  <div id="salvo" aria-live="polite"></div>
+
+  <section class="como">
+    <p><strong>Como usar, Giovana:</strong> em cada produto, preencha quanto você gasta pra fazer <strong>1 unidade</strong> — ingredientes, embalagem e outros gastos (gás, tag, adesivo).</p>
+    <p>O preço de venda já está preenchido. A margem calcula sozinha. <strong>Salva automático</strong> neste celular a cada número que você digita — pode fechar e voltar quando tiver tempo.</p>
+    <p>Quando terminar, toque em <strong>Exportar</strong> e mande o arquivo pro Paulo.</p>
+  </section>
+
+  <section class="resumo" id="resumo">
+    <h2>Resumo</h2>
+    <div class="grade">
+      <div class="caixa"><div class="rotulo">Produtos preenchidos</div><div class="valor" id="r-preenchidos">0 de 30</div></div>
+      <div class="caixa"><div class="rotulo">Margem média</div><div class="valor" id="r-media">—</div></div>
+      <div class="caixa"><div class="rotulo">Mais lucrativo</div><div class="nome" id="r-mais">Preencha um custo pra ver</div></div>
+      <div class="caixa"><div class="rotulo">Menos lucrativo</div><div class="nome" id="r-menos">Preencha um custo pra ver</div></div>
+      <div class="caixa"><div class="rotulo">Receita (pelas quantidades)</div><div class="valor" id="r-receita">R$ 0,00</div></div>
+      <div class="caixa"><div class="rotulo">Lucro total (pelas quantidades)</div><div class="valor" id="r-lucro">R$ 0,00</div></div>
+    </div>
+  </section>
+
+  <div id="lista"></div>
+
+  <footer>Os números ficam salvos só neste aparelho. Nada é enviado pra internet.<br>Preços do Menu de Natal Lissiê (dez/2026).</footer>
+</main>
+
+<div class="acoes">
+  <div class="dentro">
+    <button class="principal" id="btn-exportar" type="button">Exportar</button>
+    <button class="secundario" id="btn-importar" type="button">Importar</button>
+    <input type="file" id="arquivo" accept=".json,.csv,application/json,text/csv" hidden>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Produtos e preços oficiais do Menu de Natal Lissiê (dez/2026),
+   lidos da planilha controle-custos-lissie-natal.xlsx. Custos em branco. */
+var GRUPOS = [
+  { nome: "Chocotones", itens: [
+    ["Chocotone Brigadeiro Gourmet","P",30],["Chocotone Brigadeiro Gourmet","G",90],
+    ["Chocotone Kinder Bueno","P",35],["Chocotone Kinder Bueno","G",110],
+    ["Chocotone Ferrero Rocher","P",35],["Chocotone Ferrero Rocher","G",110],
+    ["Chocotone Ninho com Nutella","P",35],["Chocotone Ninho com Nutella","G",110],
+    ["Chocotone Caramelo Salgado com Crocante","P",35],["Chocotone Caramelo Salgado com Crocante","G",110],
+    ["Mini Panetone (~100 g)","un.",10]
+  ]},
+  { nome: "Guirlanda", itens: [
+    ["Guirlanda de Brownie (25 cm)","un.",140]
+  ]},
+  { nome: "Travessas", itens: [
+    ["Bombom de Uva","P (1.000 ml)",75],["Bombom de Uva","M (2.000 ml)",135],
+    ["Torta de Abacaxi com Coco","P (1.000 ml)",75],["Torta de Abacaxi com Coco","M (2.000 ml)",135],
+    ["Bombom de Morango","P (1.000 ml)",75],["Bombom de Morango","M (2.000 ml)",135],
+    ["Banoffee","P (1.000 ml)",75],["Banoffee","M (2.000 ml)",135],
+    ["Pavê de Pêssego","P (1.000 ml)",75],["Pavê de Pêssego","M (2.000 ml)",135],
+    ["Torta de Limão com Geleia de Frutas Vermelhas","P (1.000 ml)",75],
+    ["Torta de Limão com Geleia de Frutas Vermelhas","M (2.000 ml)",135],
+    ["Felicidade da Lissiê — com brownie no meio!","P (1.000 ml)",80],
+    ["Felicidade da Lissiê — com brownie no meio!","M (2.000 ml)",140]
+  ]},
+  { nome: "Caixinhas presenteáveis", itens: [
+    ["Brownie Bites — caixinha","4 un.",22],["Brownie Bites — caixinha","6 un.",30],
+    ["Docinhos Personalizados — caixinha","4 un.",20],["Docinhos Personalizados — caixinha","6 un.",28]
+  ]}
+];
+
+var CHAVE = "lissie-custos-v1";
+var produtos = [];
+GRUPOS.forEach(function(g){
+  g.itens.forEach(function(it){
+    produtos.push({ grupo:g.nome, nome:it[0], tamanho:it[1], preco:it[2],
+                    ingredientes:"", embalagem:"", outros:"", quantidade:"" });
+  });
+});
+
+function carregar(){
+  try{
+    var bruto = localStorage.getItem(CHAVE);
+    if(!bruto) return;
+    var salvos = JSON.parse(bruto);
+    if(!Array.isArray(salvos)) return;
+    salvos.forEach(function(s){
+      var p = produtos.filter(function(x){ return x.nome===s.nome && x.tamanho===s.tamanho; })[0];
+      if(p){ ["preco","ingredientes","embalagem","outros","quantidade"].forEach(function(c){
+        if(s[c] !== undefined && s[c] !== null) p[c] = s[c];
+      });}
+    });
+  }catch(e){ /* armazenamento indisponível: segue sem salvar */ }
+}
+
+var timerSalvo = null;
+function salvar(){
+  try{ localStorage.setItem(CHAVE, JSON.stringify(produtos)); }catch(e){}
+  var el = document.getElementById("salvo");
+  el.textContent = "✓ Salvo neste celular";
+  clearTimeout(timerSalvo);
+  timerSalvo = setTimeout(function(){ el.textContent = ""; }, 2500);
+}
+
+function num(v){
+  if(v === "" || v === null || v === undefined) return null;
+  var s = String(v).trim();
+  if(s.indexOf(",") >= 0) s = s.replace(/\./g,"").replace(",",".");
+  var n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function moeda(n){
+  return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function custoDe(p){
+  var partes = [num(p.ingredientes), num(p.embalagem), num(p.outros)];
+  if(partes.every(function(x){ return x === null; })) return null;
+  return partes.reduce(function(s,x){ return s + (x || 0); }, 0);
+}
+
+function montar(){
+  var lista = document.getElementById("lista");
+  var html = "", grupoAtual = "";
+  produtos.forEach(function(p, i){
+    if(p.grupo !== grupoAtual){ grupoAtual = p.grupo; html += '<h2 class="grupo">'+esc(grupoAtual)+'</h2>'; }
+    html += '<section class="produto" data-i="'+i+'">'
+      + '<h3>'+esc(p.nome)+' <span class="tam">'+esc(p.tamanho)+'</span></h3>'
+      + '<div class="campos">'
+      + campo(i,"preco","Preço de venda (R$)",p.preco)
+      + campo(i,"quantidade","Quantidade vendida",p.quantidade)
+      + campo(i,"ingredientes","Ingredientes (R$)",p.ingredientes)
+      + campo(i,"embalagem","Embalagem (R$)",p.embalagem)
+      + campo(i,"outros","Outros: gás, tag... (R$)",p.outros)
+      + '</div>'
+      + '<div class="resultado" id="res-'+i+'"></div>'
+      + '</section>';
+  });
+  lista.innerHTML = html;
+  lista.querySelectorAll("input").forEach(function(inp){
+    inp.addEventListener("input", function(){
+      var i = +inp.getAttribute("data-i"), c = inp.getAttribute("data-campo");
+      produtos[i][c] = inp.value;
+      salvar(); atualizarProduto(i); atualizarResumo();
+    });
+  });
+  produtos.forEach(function(_,i){ atualizarProduto(i); });
+  atualizarResumo();
+}
+function campo(i, nome, rotulo, valor){
+  var v = (valor === "" || valor === null || valor === undefined) ? "" :
+          String(valor).replace(".",",");
+  return '<div><label for="f-'+i+'-'+nome+'">'+rotulo+'</label>'
+    + '<input id="f-'+i+'-'+nome+'" data-i="'+i+'" data-campo="'+nome+'" '
+    + 'type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(v)+'"></div>';
+}
+
+function atualizarProduto(i){
+  var p = produtos[i], el = document.getElementById("res-"+i);
+  var preco = num(p.preco), custo = custoDe(p), qtd = num(p.quantidade);
+  if(custo === null || preco === null){
+    el.innerHTML = '<div class="linha"><span>Preencha o custo pra ver quanto sobra</span><span>—</span></div>';
+    return;
+  }
+  var margem = preco - custo;
+  var pct = preco > 0 ? (margem / preco * 100) : 0;
+  var classe = margem >= 0 ? "pos" : "neg";
+  var html = '<div class="linha"><span>Custo de 1 unidade</span><strong>'+moeda(custo)+'</strong></div>'
+    + '<div class="linha"><span>Sobra por unidade</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'%)</span></div>';
+  if(qtd !== null && qtd > 0){
+    html += '<div class="linha"><span>Lucro em '+qtd+' un.</span><span class="'+classe+'">'+moeda(margem*qtd)+'</span></div>';
+  }
+  el.innerHTML = html;
+}
+
+function atualizarResumo(){
+  var preenchidos = [], receita = 0, lucro = 0;
+  produtos.forEach(function(p){
+    var preco = num(p.preco), custo = custoDe(p), qtd = num(p.quantidade);
+    if(custo !== null && preco !== null && preco > 0){
+      preenchidos.push({ p:p, margem:preco-custo, pct:(preco-custo)/preco*100 });
+    }
+    if(preco !== null && qtd !== null){
+      receita += preco * qtd;
+      if(custo !== null) lucro += (preco - custo) * qtd;
+    }
+  });
+  document.getElementById("r-preenchidos").textContent = preenchidos.length + " de " + produtos.length;
+  document.getElementById("r-receita").textContent = moeda(receita);
+  document.getElementById("r-lucro").textContent = moeda(lucro);
+  if(!preenchidos.length){
+    document.getElementById("r-media").textContent = "—";
+    document.getElementById("r-mais").textContent = "Preencha um custo pra ver";
+    document.getElementById("r-menos").textContent = "Preencha um custo pra ver";
+    return;
+  }
+  var media = preenchidos.reduce(function(s,x){ return s+x.pct; },0) / preenchidos.length;
+  document.getElementById("r-media").textContent = media.toFixed(0) + "%";
+  var ord = preenchidos.slice().sort(function(a,b){ return b.pct - a.pct; });
+  var mais = ord[0], menos = ord[ord.length-1];
+  document.getElementById("r-mais").textContent =
+    mais.p.nome + " " + mais.p.tamanho + " — " + moeda(mais.margem) + " (" + mais.pct.toFixed(0) + "%)";
+  document.getElementById("r-menos").textContent =
+    menos.p.nome + " " + menos.p.tamanho + " — " + moeda(menos.margem) + " (" + menos.pct.toFixed(0) + "%)";
+}
+
+function baixar(nome, conteudo, tipo){
+  var blob = new Blob([conteudo], {type: tipo});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+
+document.getElementById("btn-exportar").addEventListener("click", function(){
+  var hoje = new Date().toISOString().slice(0,10);
+  baixar("custos-lissie-"+hoje+".json",
+         JSON.stringify({ exportadoEm:new Date().toISOString(), produtos:produtos }, null, 2),
+         "application/json");
+  var linhas = [["Produto","Tamanho","Preço de venda","Ingredientes","Embalagem","Outros","Custo unitário","Margem R$","Margem %","Quantidade","Lucro total"]];
+  produtos.forEach(function(p){
+    var preco = num(p.preco), custo = custoDe(p), qtd = num(p.quantidade);
+    var margem = (preco !== null && custo !== null) ? preco - custo : "";
+    var pct = (margem !== "" && preco > 0) ? (margem/preco*100).toFixed(1) : "";
+    linhas.push([p.nome, p.tamanho, preco ?? "", num(p.ingredientes) ?? "", num(p.embalagem) ?? "",
+                 num(p.outros) ?? "", custo ?? "", margem, pct, qtd ?? "",
+                 (margem !== "" && qtd !== null) ? margem*qtd : ""]);
+  });
+  var csv = linhas.map(function(l){
+    return l.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(";");
+  }).join("\n");
+  baixar("custos-lissie-"+hoje+".csv", "﻿"+csv, "text/csv;charset=utf-8");
+});
+
+var arquivo = document.getElementById("arquivo");
+document.getElementById("btn-importar").addEventListener("click", function(){ arquivo.click(); });
+arquivo.addEventListener("change", function(){
+  var f = arquivo.files[0];
+  if(!f) return;
+  var leitor = new FileReader();
+  leitor.onload = function(){
+    try{
+      var dados = JSON.parse(leitor.result);
+      var lista = Array.isArray(dados) ? dados : dados.produtos;
+      if(!Array.isArray(lista)) throw new Error("formato");
+      lista.forEach(function(s){
+        var p = produtos.filter(function(x){ return x.nome===s.nome && x.tamanho===s.tamanho; })[0];
+        if(p){ ["preco","ingredientes","embalagem","outros","quantidade"].forEach(function(c){
+          if(s[c] !== undefined && s[c] !== null) p[c] = s[c];
+        });}
+      });
+      salvar(); montar();
+      alert("Dados importados! Confira os números na tela.");
+    }catch(e){
+      alert("Não consegui ler esse arquivo. Use o arquivo .json exportado por esta página.");
+    }
+    arquivo.value = "";
+  };
+  leitor.readAsText(f);
+});
+
+carregar();
+montar();
+</script>
+</body>
+</html>
