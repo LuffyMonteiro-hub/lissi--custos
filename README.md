@@ -15,6 +15,14 @@ Confeitaria Lissiê pelo celular, no tempo livre.
 - Tudo dividido pelo rendimento → custo por unidade, com sugestões de
   preço de venda de 2× a 3× o custo e margem no preço dela.
 - Depois de salva, é só voltar e **modificar o valor** que mudou.
+- **Facilidade pra Giovana (14/12):** modelos de 1 toque já montados
+  (chocotone de brigadeiro, brownie, travessa Felicidade, docinhos, bolo,
+  mini panetone) com ingredientes típicos e unidade/embalagem padrão —
+  ela só coloca quanto usou e quanto pagou; ingredientes já usados
+  aparecem como botões com o preço lembrado e preço atualizado num lugar
+  reflete nas outras receitas; preenchimento guiado em 4 passos com
+  exemplos curtos; receitas fechadas em lista (toque pra abrir) e a
+  última aberta continua aberta ao voltar.
 - Salva automaticamente no navegador (localStorage), com migração dos
   dados da versão anterior (produtos preenchidos viram receitas).
   Sem login, sem backend, sem banco, sem coleta de dados.
