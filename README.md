@@ -1,15 +1,27 @@
-# Controle de Custos — Lissiê
+# Receitas e Custos — Lissiê
 
-Site estático e interativo para a Giovana preencher os custos dos produtos da
+Site estático e interativo para a Giovana salvar receitas e custos da
 Confeitaria Lissiê pelo celular, no tempo livre.
 
-- 30 produtos do Menu de Natal (dez/2026) com preços de venda pré-preenchidos
-  (fonte: planilha `controle-custos-lissie-natal.xlsx`). Nenhum custo inventado.
-- Campos por produto: preço de venda (editável), ingredientes, embalagem,
-  outros e quantidade. Margem em R$ e % calculada na hora.
-- Salva automaticamente no navegador (localStorage). Sem login, sem backend,
-  sem banco de dados, sem coleta de dados.
-- Exportar baixa JSON + CSV; importar lê o JSON exportado.
-- Paleta C oficial: Creme #F7F0E3, Vinho #6E1A26, Dourado #B08D4A, Texto #4A3428.
+- Estrutura centrada em **receitas salvas** (não produtos): opções
+  pré-selecionadas das receitas base (massa de chocotone, brigadeiro,
+  recheios, brownie, travessas...), nova receita, duplicar e excluir.
+  Nenhum custo ou quantidade inventado.
+- Cada ingrediente entra pelo **custo proporcional**: quanto usou × preço
+  da embalagem ÷ quanto veio nela, com conversão g/kg e ml/L.
+- **Sub-receitas reutilizáveis**: uma receita salva entra dentro de outra.
+- Mão de obra (horas × valor/hora), custo operacional da cozinha por hora
+  conforme intensidade de uso (leve/média/intensa) e embalagem.
+- Tudo dividido pelo rendimento → custo por unidade, com sugestões de
+  preço de venda de 2× a 3× o custo e margem no preço dela.
+- Depois de salva, é só voltar e **modificar o valor** que mudou.
+- Salva automaticamente no navegador (localStorage), com migração dos
+  dados da versão anterior (produtos preenchidos viram receitas).
+  Sem login, sem backend, sem banco, sem coleta de dados.
+- Exportar baixa JSON + CSV; importar lê o JSON (novo ou da versão antiga).
+- Paleta C oficial: Creme #F7F0E3, Vinho #6E1A26, Dourado #B08D4A,
+  Texto #4A3428.
 
-Para publicar no GitHub Pages: Settings → Pages → Branch `main`, pasta `/ (root)`.
+Publicado em https://luffymonteiro-hub.github.io/lissi--custos/
+(GitHub Pages, branch `main`, pasta `/ (root)`).
+Responsável: Analista de Custos.
