@@ -175,8 +175,16 @@ body[data-tela="editar"] main{padding-bottom:110px}
 /* Estoque */
 .abas button{font-size:14px;padding:8px 2px}
 #estoque h2{margin:0 0 2px;color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:26px}
-.estoque-item{display:grid;grid-template-columns:1.4fr .8fr .7fr auto;gap:8px;align-items:end;border:1px solid var(--borda);border-radius:12px;padding:10px;margin:10px 0;background:#FFFaf0}
+.estoque-item{border:1px solid var(--borda);border-radius:12px;padding:10px;margin:10px 0;background:#FFFaf0}
 .estoque-item button{min-height:52px}
+.estoque-cartao{background:var(--branco);border:1px solid var(--borda);border-radius:12px;color:var(--texto);padding:14px 16px}
+.estoque-cartao .est-acoes{display:flex;gap:8px;margin-top:12px}
+.estoque-cartao .est-acoes button{flex:1;min-height:52px}
+.estoque-cartao .est-nome{display:block;color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
+.estoque-cartao .est-qtd{display:block;font-size:19px;font-weight:800;margin-top:3px}
+.estoque-cartao .est-tipo{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}
+.estoque-edicao .campos{grid-template-columns:1fr 1fr}
+.estoque-edicao .est-nome-campo{grid-column:1/-1}
 .falta-box{background:#FFF5F4;border:1px solid var(--vermelho);border-radius:10px;padding:10px 12px;margin-top:10px}
 .falta-box strong{color:var(--vermelho)}
 .ok-box{background:#E4F2E8;border:1px solid #B9DCC4;border-radius:10px;padding:10px 12px;margin-top:10px}
@@ -975,6 +983,13 @@ try{var estSalvo=JSON.parse(localStorage.getItem(CHAVE_ESTOQUE)||"null");
  if(Array.isArray(estSalvo))estoque=estSalvo.filter(function(e){return e&&e.nome}).map(function(e){return {id:e.id||id(),nome:e.nome,qtd:e.qtd==null?"":e.qtd,un:e.un||"un"}});
 }catch(e){}
 function salvarEstoque(){try{localStorage.setItem(CHAVE_ESTOQUE,JSON.stringify(estoque))}catch(e){}}
+var estoqueEditandoId=null;
+function rotuloUnidade(u){return {g:"g",kg:"kg",ml:"ml",l:"L",un:"un."}[u]||u}
+function qtdEstoqueTexto(e){
+ var q=num(e.qtd);
+ if(q==null)return "quantidade a preencher — toque pra editar";
+ return fmtNum(q)+" "+rotuloUnidade(e.un);
+}
 function montarEstoque(){
  var el=document.getElementById("estoque-conteudo");if(!el)return;
  var h='<h2>📦 Estoque da Lissiê</h2><p class="sub">Cadastre o que você <strong>já tem</strong> — ingredientes e produtos prontos. Ao montar uma receita grande ou um evento, eu comparo com o necessário, mostro a <strong>lista de falta</strong> e, ao <strong>concluir um pedido</strong>, dou baixa aqui do que foi usado. Só entra o que você colocar aqui, nada inventado.</p>';
@@ -988,11 +1003,19 @@ function montarEstoque(){
    +'</div>';
  }
  if(!estoque.length)h+='<div class="faltando">Nada cadastrado ainda. Toque num item aqui em cima ou adicione abaixo e coloque a quantidade que tem em casa.</div>';
+ var nomesReceitas={};receitas.forEach(function(r){nomesReceitas[r.nome.trim().toLowerCase()]=1});
  estoque.forEach(function(e,j){
-  h+='<div class="estoque-item"><div><label>Item</label><input list="ingredientes-comuns" data-est="'+j+'" data-est-campo="nome" value="'+esc(e.nome)+'" placeholder="Ex.: Leite condensado"></div>'
+  var editando=estoqueEditandoId===e.id||!e.nome.trim();
+  if(!editando){
+   var pronto=!!nomesReceitas[e.nome.trim().toLowerCase()];
+   h+='<div class="estoque-item" style="padding:0;border:none;background:none"><div class="estoque-cartao"><span class="est-nome">'+esc(e.nome)+'</span><span class="est-qtd">'+esc(qtdEstoqueTexto(e))+'</span><span class="est-tipo">'+(pronto?"produto pronto":"ingrediente")+'</span><div class="est-acoes"><button type="button" class="secundario" data-est-editar="'+j+'" aria-label="Editar '+esc(e.nome)+' no estoque">✏️ Editar</button><button type="button" class="perigo" data-est-tirar="'+j+'" aria-label="Remover '+esc(e.nome)+' do estoque">Remover</button></div></div></div>';
+   return;
+  }
+  h+='<div class="estoque-item estoque-edicao"><div class="campos" style="margin-top:0"><div class="est-nome-campo"><label>Item</label><input list="ingredientes-comuns" data-est="'+j+'" data-est-campo="nome" value="'+esc(e.nome)+'" placeholder="Ex.: Leite condensado"></div>'
    +campo("Quanto tem",e.qtd,'data-est="'+j+'" data-est-campo="qtd"')
-   +'<div><label>Unidade</label><select data-est="'+j+'" data-est-campo="un">'+opcoesUnidade(e.un)+'</select></div>'
-   +'<button type="button" class="perigo" data-est-tirar="'+j+'" aria-label="Tirar do estoque">Tirar</button></div>';
+   +'<div><label>Unidade</label><select data-est="'+j+'" data-est-campo="un">'+opcoesUnidade(e.un)+'</select></div></div>'
+   +'<div class="botoes"><button type="button" class="principal" data-est-pronto style="flex:1">✓ Pronto</button>'
+   +'<button type="button" class="perigo" data-est-tirar="'+j+'" aria-label="Remover do estoque">Remover</button></div></div>';
  });
  h+='<div class="botoes"><button type="button" class="principal" data-est-novo>＋ Adicionar item ao estoque</button></div>';
  h+='<p class="dica" style="margin-top:10px">Produto pronto: cadastre com o mesmo nome da receita (ex.: Brownie) em unidades — no evento eu mostro quanto falta produzir.</p>';
@@ -1005,22 +1028,41 @@ function montarEstoque(){
   });
   inp.addEventListener("change",function(){montarEstoque()});
  });
+ el.querySelectorAll("[data-est-editar]").forEach(function(b){
+  b.addEventListener("click",function(){
+   estoqueEditandoId=estoque[+b.getAttribute("data-est-editar")].id;montarEstoque();
+   var q=el.querySelector('[data-est="'+b.getAttribute("data-est-editar")+'"][data-est-campo="qtd"]');if(q)q.focus();
+  });
+ });
+ el.querySelectorAll("[data-est-pronto]").forEach(function(b){
+  b.addEventListener("click",function(){
+   estoqueEditandoId=null;salvarEstoque();montarEstoque();
+   receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
+  });
+ });
  el.querySelectorAll("[data-est-add]").forEach(function(b){
   b.addEventListener("click",function(){
-   estoque.unshift({id:id(),nome:b.getAttribute("data-est-add"),qtd:"",un:b.getAttribute("data-est-un")||"un"});
+   var novoItem={id:id(),nome:b.getAttribute("data-est-add"),qtd:"",un:b.getAttribute("data-est-un")||"un"};
+   estoque.unshift(novoItem);estoqueEditandoId=novoItem.id;
    salvarEstoque();montarEstoque();
    var q=document.querySelector('[data-est="0"][data-est-campo="qtd"]');if(q)q.focus();
   });
  });
  el.querySelectorAll("[data-est-tirar]").forEach(function(b){
   b.addEventListener("click",function(){
-   estoque.splice(+b.getAttribute("data-est-tirar"),1);salvarEstoque();montarEstoque();
+   var idx=+b.getAttribute("data-est-tirar"),fora=estoque.splice(idx,1)[0];
+   estoqueEditandoId=null;salvarEstoque();montarEstoque();
    receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
+   if(fora&&fora.nome.trim())toastBaixa('"'+fora.nome+'" saiu do estoque.',function(){
+    estoque.splice(Math.min(idx,estoque.length),0,fora);salvarEstoque();montarEstoque();
+    receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
+   });
   });
  });
  var novo=el.querySelector("[data-est-novo]");
  if(novo)novo.addEventListener("click",function(){
-  estoque.push({id:id(),nome:"",qtd:"",un:"un"});salvarEstoque();montarEstoque();
+  var novoItem={id:id(),nome:"",qtd:"",un:"un"};
+  estoque.push(novoItem);estoqueEditandoId=novoItem.id;salvarEstoque();montarEstoque();
   var n=document.querySelector('[data-est="'+(estoque.length-1)+'"][data-est-campo="nome"]');if(n)n.focus();
  });
 }
