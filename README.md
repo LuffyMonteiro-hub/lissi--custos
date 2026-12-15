@@ -44,3 +44,19 @@ Responsável: Analista de Custos.
   leves em CSS, sem biblioteca externa; estado vazio ensina o que
   preencher; vendas/encomendas e faturamento marcados "em breve", sem
   dado inventado.
+- **Navegação em subpáginas (15/12):** uma tela por vez pra diminuir o
+  scroll — abas Receitas / Eventos / Estoque / Indicadores; em Receitas,
+  lista de salvas com busca, tela de modelos de 1 toque e edição guiada
+  em 5 passos (Nome → Ingredientes → Dentro → Trabalho → Resultado) com
+  Anterior/Próximo, resumo fixo do custo por unidade e salvamento
+  automático visível. Fluxo preencher → salvar → analisar: o passo 5 é a
+  tela de resultado (custo por unidade, preço sugerido, sobra, mão de
+  obra, gás/energia) com próximos passos — Pronto, usar em evento,
+  exportar pro Paulo, duplicar.
+- **Estoque (15/12):** aba própria pra cadastrar o que já tem
+  (ingredientes e produtos prontos, com quantidades; sugestões dos itens
+  que ela já usa). Na receita escalada e no orçamento de evento, o site
+  compara necessário × estoque e mostra a lista de falta
+  (comprar/produzir) e quanto falta produzir do produto pronto. Nada
+  inventado: só entra o que ela cadastrar. Salvo no aparelho e vai junto
+  no exportar/importar.
