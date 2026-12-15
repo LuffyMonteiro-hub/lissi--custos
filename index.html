@@ -85,6 +85,9 @@ button.sug.escolhida{border:3px solid var(--vinho);background:#FFF3D6}
 .compra li:last-child{border-bottom:none}
 #eventos h2{margin:0 0 2px;color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:26px}
 .evento-item{border:1px solid var(--borda);border-radius:12px;padding:10px;margin:10px 0;background:#FFFaf0}
+.eventos-salvos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.eventos-salvos button{min-height:48px}
+.eventos-salvos button.atual{border:3px solid var(--vinho);background:#FFF3D6;font-weight:700}
 .total-evento{background:var(--vinho);color:var(--creme);border-radius:12px;padding:14px;margin-top:12px}
 .total-evento .linha{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .total-evento .grande{font-size:30px;font-weight:800}
@@ -463,7 +466,7 @@ function baixar(nome,conteudo,tipo){
 }
 document.getElementById("exportar").addEventListener("click",function(){
  var hoje=new Date().toISOString().slice(0,10);
- baixar("receitas-lissie-"+hoje+".json",JSON.stringify({exportadoEm:new Date().toISOString(),versao:2,receitas:receitas,historicoPrecos:historicoPrecos,evento:evento},null,2),"application/json");
+ baixar("receitas-lissie-"+hoje+".json",JSON.stringify({exportadoEm:new Date().toISOString(),versao:2,receitas:receitas,historicoPrecos:historicoPrecos,evento:evento,eventos:eventos},null,2),"application/json");
  var linhas=[["Receita","Rendimento","Custo total","Custo por unidade","Preço de venda","Sobra por unidade","Dobro do custo","Duas vezes e meia","Triplo do custo","Mão de obra (ganho)","Gás e energia (estimativa)"]];
  receitas.forEach(function(r){
   var total=custoReceita(r),unit=custoUnitario(r),preco=num(r.precoVenda);
@@ -481,7 +484,7 @@ arquivo.addEventListener("change",function(){
  leitor.onload=function(){
   try{
    var d=JSON.parse(leitor.result);
-   if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(d.evento&&Array.isArray(d.evento.itens)){evento=d.evento;salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}}
+   if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(Array.isArray(d.eventos)&&d.eventos.length){eventos=d.eventos.map(normalizarEvento);evento=eventos[0];salvarEvento()}else if(d.evento&&Array.isArray(d.evento.itens)){evento=normalizarEvento(d.evento);salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}}
    else if(d&&Array.isArray(d.produtos)){
     /* Arquivo da versão anterior: produtos preenchidos viram receitas. */
     d.produtos.forEach(function(p){
@@ -614,16 +617,43 @@ function escalaHtml(r){
 function media(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
 
 /* ===== Orcamento de eventos grandes ===== */
-var CHAVE_EVENTO="lissie-evento-v1";
-var evento={nome:"",data:"",precoModo:"dela",extra:"",itens:[{receitaId:"",quantidade:""}]};
-try{var evSalvo=JSON.parse(localStorage.getItem(CHAVE_EVENTO)||"null");
- if(evSalvo&&Array.isArray(evSalvo.itens)&&evSalvo.itens.length)evento=evSalvo;}catch(e){}
-function salvarEvento(){try{localStorage.setItem(CHAVE_EVENTO,JSON.stringify(evento))}catch(e){}}
+var CHAVE_EVENTO="lissie-evento-v1", CHAVE_EVENTOS="lissie-eventos-v1";
+function novoEvento(){return {id:id(),nome:"",data:"",precoModo:"dela",extra:"",itens:[{receitaId:"",quantidade:""}],atualizadoEm:Date.now()}}
+function normalizarEvento(e){
+ e=e&&typeof e==="object"?e:{};
+ return {id:e.id||id(),nome:e.nome||"",data:e.data||"",precoModo:e.precoModo||"dela",extra:e.extra==null?"":e.extra,
+  itens:(Array.isArray(e.itens)&&e.itens.length?e.itens:[{receitaId:"",quantidade:""}]).map(function(i){return {receitaId:(i&&i.receitaId)||"",quantidade:(i&&i.quantidade)==null?"":i.quantidade}}),
+  atualizadoEm:e.atualizadoEm||0};
+}
+var eventos=[], evento=novoEvento();
+try{
+ var listaSalva=JSON.parse(localStorage.getItem(CHAVE_EVENTOS)||"null");
+ if(Array.isArray(listaSalva)&&listaSalva.length){eventos=listaSalva.map(normalizarEvento);evento=eventos[0];}
+ else{ /* migra o orçamento único da versão anterior, sem perder nada */
+  var evSalvo=JSON.parse(localStorage.getItem(CHAVE_EVENTO)||"null");
+  if(evSalvo&&Array.isArray(evSalvo.itens)&&evSalvo.itens.length){evento=normalizarEvento(evSalvo);eventos=[evento];}
+ }
+}catch(e){}
+function eventoTemConteudo(e){return !!(e.nome||e.data||e.extra||e.itens.some(function(i){return i.receitaId||i.quantidade}))}
+function salvarEvento(){
+ evento.atualizadoEm=Date.now();
+ var i=eventos.findIndex(function(e){return e.id===evento.id});
+ if(i>=0)eventos[i]=evento;else eventos.unshift(evento);
+ try{localStorage.setItem(CHAVE_EVENTOS,JSON.stringify(eventos));localStorage.setItem(CHAVE_EVENTO,JSON.stringify(evento))}catch(e){}
+}
 function montarEvento(){
  var el=document.getElementById("evento");if(!el)return;
- var h='<h2>🎉 Orçamento de evento grande</h2><p class="sub">Escolha a receita e quantas unidades o cliente quer. A conta mostra quantas receitas fazer, a lista de compras, o custo, seu ganho e o preço pra cobrar.</p>';
- h+='<div class="campos"><div><label>Nome do evento/cliente (opcional)</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: casamento da Ana"></div>'
+ var h='<h2>🎉 Orçamento de evento grande</h2><p class="sub">Dê um nome ao evento, escolha a receita e quantas unidades o cliente quer. A conta mostra quantas receitas fazer, a lista de compras, o custo, seu ganho e o preço pra cobrar. Cada orçamento fica salvo aqui pra reabrir e editar depois.</p>';
+ var salvos=eventos.filter(eventoTemConteudo);
+ if(salvos.length){
+  h+='<p class="dica"><strong>📂 Eventos salvos</strong> — toque pra abrir:</p><div class="eventos-salvos">'
+   +salvos.map(function(e){return '<button type="button" class="secundario'+(e.id===evento.id?" atual":"")+'" data-ev-abrir="'+e.id+'">'+esc(e.nome||"Evento sem nome")+(e.data?" · "+e.data.split("-").reverse().join("/"):"")+'</button>'}).join("")
+   +'</div>';
+ }
+ h+='<div class="campos"><div><label>Nome do evento</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: aniversário da Maria, casamento da Ana"></div>'
   +'<div><label>Data do evento (opcional)</label><input type="date" data-ev="data" value="'+esc(evento.data)+'"></div></div>';
+ h+='<div class="botoes"><button type="button" class="secundario" data-ev-acao="novo">＋ Novo evento</button>'
+  +(eventoTemConteudo(evento)?'<button type="button" class="secundario" data-ev-acao="excluir">🗑 Excluir este orçamento</button>':"")+'</div>';
  evento.itens.forEach(function(item,j){
   var opts=receitas.map(function(r){return '<option value="'+r.id+'"'+(item.receitaId===r.id?" selected":"")+'>'+esc(r.nome)+'</option>'}).join("");
   h+='<div class="evento-item"><div class="campos"><div><label>Produto (receita salva)</label><select data-ev-item="'+j+'" data-ev-campo="receitaId"><option value="">Escolha a receita...</option>'+opts+'</select></div>'
@@ -646,9 +676,25 @@ function montarEvento(){
    salvarEvento();atualizarEvento();
   });
  });
+ el.querySelectorAll("button[data-ev-abrir]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   salvarEvento();
+   var alvo=eventos.filter(function(e){return e.id===btn.getAttribute("data-ev-abrir")})[0];
+   if(alvo){evento=alvo;salvarEvento();montarEvento();}
+  });
+ });
+ var campoNome=el.querySelector('[data-ev="nome"]');
+ if(campoNome)campoNome.addEventListener("change",function(){montarEvento()});
  el.querySelectorAll("button[data-ev-acao]").forEach(function(btn){
   btn.addEventListener("click",function(){
    var a=btn.getAttribute("data-ev-acao");
+   if(a==="novo"){salvarEvento();if(eventoTemConteudo(evento))evento=novoEvento();salvarEvento();montarEvento();var n=document.querySelector('[data-ev="nome"]');if(n)n.focus();return}
+   if(a==="excluir"){
+    if(!confirm('Excluir o orçamento "'+(evento.nome||"sem nome")+'"?'))return;
+    eventos=eventos.filter(function(e){return e.id!==evento.id});
+    evento=eventos.filter(eventoTemConteudo)[0]||novoEvento();
+    salvarEvento();montarEvento();return;
+   }
    if(a==="add")evento.itens.push({receitaId:"",quantidade:""});
    if(a==="tirar"){evento.itens.splice(+btn.getAttribute("data-j"),1);if(!evento.itens.length)evento.itens=[{receitaId:"",quantidade:""}]}
    salvarEvento();montarEvento();
@@ -726,6 +772,7 @@ function atualizarEvento(){
  var btn=document.getElementById("copiar-orcamento");
  if(btn)btn.addEventListener("click",function(){
   var txt="Orçamento Lissiê"+(evento.nome?" — "+evento.nome:"")+"\n"
+   +(evento.data?"Data do evento: "+evento.data.split("-").reverse().join("/")+"\n":"")
    +c.linhas.map(function(l){return "• "+l.r.nome+": "+fmtNum(l.qtd)+" unidades — "+moeda(l.precoUnit*l.qtd)}).join("\n")
    +"\nTotal: "+moeda(c.precoTotal)+"\nEntrada de 50% pra reservar: "+moeda(c.precoTotal/2)
    +"\nRestante na entrega/retirada: "+moeda(c.precoTotal/2);
