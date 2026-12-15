@@ -255,6 +255,7 @@ var telaAtual="lista", receitaAtualId=null, passoAtual=1, buscaValor="";
 try{passoAtual=Math.min(5,Math.max(1,parseInt(localStorage.getItem("lissie-receitas-passo")||"1",10)||1))}catch(e){}
 function guardarPasso(){try{localStorage.setItem("lissie-receitas-passo",String(passoAtual))}catch(e){}}
 function irPara(tela,passo){
+ if(typeof coletarTudo==="function"&&receitas.length)coletarTudo();
  telaAtual=tela;if(passo)passoAtual=passo;guardarPasso();aplicarNavegacao(true);
 }
 function abrirReceita(id,passo){
@@ -326,7 +327,7 @@ function receitaModelo(m){
 var CHAVE="lissie-receitas-v2", CHAVE_ANTIGA="lissie-custos-v1";
 var seq=Date.now();
 function id(){return "r"+(++seq)+Math.floor(Math.random()*999)}
-function ing(nome){return{nome:nome||"",usado:"",unUso:"g",precoCompra:"",qtdCompra:"",unCompra:"kg"}}
+function ing(nome){return{nome:nome||"",usado:"",unUso:"g",precoCompra:"",qtdCompra:"1",unCompra:"kg"}}
 function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",baixasPedido:[],ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
 function normalizarReceita(r){
  if(!r||typeof r!=="object")return receita("Nova receita");
@@ -366,6 +367,43 @@ function salvar(){
  var el=document.getElementById("salvo");el.textContent="✓ Salvo neste celular";
  clearTimeout(salvar.t);salvar.t=setTimeout(function(){el.textContent=""},2200);
 }
+/* Autosave a prova de re-render: antes de qualquer troca de tela/passo ou
+   acao que remonta a pagina, le TODOS os campos visiveis de volta pro
+   estado e grava no localStorage. Assim nada digitado se perde, mesmo
+   se o navegador nao disparar "input" (autofill, lista de sugestoes). */
+function coletarReceitasDaTela(){
+ document.querySelectorAll(".receita").forEach(function(sec){
+  var r=receitas[+sec.getAttribute("data-i")];if(!r)return;
+  sec.querySelectorAll("input,select").forEach(function(inp){
+   var campoNome=inp.getAttribute("data-campo");if(!campoNome)return;
+   if(inp.hasAttribute("data-ing")){var x=r.ingredientes[+inp.getAttribute("data-ing")];if(x)x[campoNome]=inp.value}
+   else if(inp.hasAttribute("data-sub")){var sb=r.subreceitas[+inp.getAttribute("data-sub")];if(sb)sb[campoNome]=inp.value}
+   else r[campoNome]=inp.value;
+  });
+ });
+}
+function coletarEventoDaTela(){
+ if(typeof evento==="undefined"||!evento)return;
+ document.querySelectorAll("#evento input,#evento select").forEach(function(inp){
+  if(inp.hasAttribute("data-ev-item")){var it=evento.itens[+inp.getAttribute("data-ev-item")];if(it)it[inp.getAttribute("data-ev-campo")]=inp.value}
+  else if(inp.hasAttribute("data-ev"))evento[inp.getAttribute("data-ev")]=inp.value;
+ });
+}
+function coletarEstoqueDaTela(){
+ if(typeof estoque==="undefined"||!estoque)return;
+ document.querySelectorAll("#estoque-conteudo input,#estoque-conteudo select").forEach(function(inp){
+  var e=estoque[+inp.getAttribute("data-est")];if(e)e[inp.getAttribute("data-est-campo")]=inp.value;
+ });
+}
+function coletarTudo(){
+ coletarReceitasDaTela();coletarEventoDaTela();coletarEstoqueDaTela();
+ salvar();
+ if(typeof salvarEvento==="function"&&typeof evento!=="undefined")salvarEvento();
+ if(typeof salvarEstoque==="function"&&typeof estoque!=="undefined")salvarEstoque();
+}
+window.addEventListener("pagehide",coletarTudo);
+window.addEventListener("beforeunload",coletarTudo);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")coletarTudo()});
 function carregar(){
  try{
   var bruto=localStorage.getItem(CHAVE);
@@ -534,10 +572,11 @@ function ligar(){
    b.addEventListener("click",function(){salvar();irPara("lista")});
   });
   sec.querySelectorAll("[data-passo]").forEach(function(b){
-   b.addEventListener("click",function(){passoAtual=+b.getAttribute("data-passo");guardarPasso();aplicarNavegacao(true)});
+   b.addEventListener("click",function(){coletarTudo();passoAtual=+b.getAttribute("data-passo");guardarPasso();aplicarNavegacao(true)});
   });
   sec.querySelectorAll("[data-nav]").forEach(function(b){
    b.addEventListener("click",function(){
+    coletarTudo();
     if(b.getAttribute("data-nav")==="anterior"){if(passoAtual>1)passoAtual--}
     else if(passoAtual>=5){salvar();irPara("lista");return}
     else passoAtual++;
@@ -571,18 +610,47 @@ function ligar(){
     }
    });
    inp.addEventListener("change",function(){
-    if(inp.hasAttribute("data-ing")&&["nome","precoCompra","qtdCompra","unCompra"].indexOf(inp.getAttribute("data-campo"))>=0){
+    /* Sincroniza o valor (cobre autofill/lista de sugestoes sem "input")
+       e salva, SEM remontar a tela: remontar no blur destruia o botao
+       que a pessoa acabou de tocar e fazia parecer que apagou tudo. */
+    var campoNome=inp.getAttribute("data-campo");
+    if(inp.hasAttribute("data-ing"))receitas[i].ingredientes[+inp.getAttribute("data-ing")][campoNome]=inp.value;
+    else if(inp.hasAttribute("data-sub"))receitas[i].subreceitas[+inp.getAttribute("data-sub")][campoNome]=inp.value;
+    else receitas[i][campoNome]=inp.value;
+    if(inp.hasAttribute("data-ing")&&campoNome==="nome"){
+     /* Nome conhecido: completa preco/embalagem lembrados se estiverem vazios. */
+     var xN=receitas[i].ingredientes[+inp.getAttribute("data-ing")];
+     var fav=favoritos().filter(function(y){return y.nome.toLowerCase()===(xN.nome||"").trim().toLowerCase()})[0];
+     if(fav&&fav.precoCompra!=null&&num(xN.precoCompra)==null){
+      xN.precoCompra=fav.precoCompra;if(fav.qtdCompra!=null)xN.qtdCompra=fav.qtdCompra;
+      if(fav.unCompra)xN.unCompra=fav.unCompra;if(fav.unUso)xN.unUso=fav.unUso;
+      var linha=inp.closest(".linha-ing");
+      if(linha)linha.querySelectorAll("input,select").forEach(function(c){
+       var cn=c.getAttribute("data-campo");if(cn&&xN[cn]!=null)c.value=val(xN[cn]);
+      });
+     }
+    }
+    if(inp.hasAttribute("data-ing")&&["nome","precoCompra","qtdCompra","unCompra"].indexOf(campoNome)>=0){
      var x1=receitas[i].ingredientes[+inp.getAttribute("data-ing")];
      if((x1.nome||"").trim().toLowerCase()===inp._nomeAntes&&inp._nomeAntes)
       registrarVariacao(x1.nome.trim(),inp._precoAntes,precoBase(x1));
     }
-    salvar();montar()
+    salvar();receitas.forEach(function(_,k){atualizar(k)});montarDashboard();atualizarEvento();
    });
   });
   sec.querySelectorAll("button[data-acao]").forEach(function(btn){
    btn.addEventListener("click",function(){
     var a=btn.getAttribute("data-acao"),j=+(btn.getAttribute("data-j")||0);
-    if(a==="add-ing")receitas[i].ingredientes.push(ing());
+    coletarTudo();
+    var rolagem=window.scrollY;
+    if(a==="add-ing"){
+     var ultimo=receitas[i].ingredientes[receitas[i].ingredientes.length-1];
+     if(ultimo&&!(ultimo.nome||"").trim()&&num(ultimo.usado)==null){
+      var vazio=sec.querySelector('[data-ing="'+(receitas[i].ingredientes.length-1)+'"][data-campo="nome"]');
+      if(vazio){vazio.focus();vazio.scrollIntoView({block:"center"});return}
+     }
+     receitas[i].ingredientes.push(ing());
+    }
     if(a==="add-fav"){
      var f=favoritos().filter(function(y){return y.nome===btn.getAttribute("data-nome")})[0];
      var novo=ing(btn.getAttribute("data-nome"));
@@ -606,6 +674,13 @@ function ligar(){
     if(a==="duplicar"){var copia=JSON.parse(JSON.stringify(receitas[i]));copia.id=id();copia.nome+=" (cópia)";copia.baixasPedido=[];receitas.splice(i+1,0,copia);salvar();montar();abrirReceita(copia.id,1);return}
     if(a==="excluir"){var fora=receitas.splice(i,1)[0];receitaAtualId=null;telaAtual="lista";salvar();montar();mostrarDesfazer(fora,i);return}
     salvar();montar();
+    if(a==="add-ing"||a==="add-fav"){
+     var novoCampo=document.querySelector('.receita[data-i="'+i+'"] [data-ing="'+(receitas[i].ingredientes.length-1)+'"][data-campo="nome"]');
+     if(novoCampo){novoCampo.focus();novoCampo.scrollIntoView({block:"center"})}
+    }else if(a==="add-sub"){
+     var novoSub=document.querySelector('.receita[data-i="'+i+'"] [data-sub="'+(receitas[i].subreceitas.length-1)+'"]');
+     if(novoSub){novoSub.focus();novoSub.scrollIntoView({block:"center"})}
+    }else window.scrollTo(0,rolagem);
    });
   });
  });
@@ -625,6 +700,7 @@ function baixar(nome,conteudo,tipo){
  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
 }
 document.getElementById("exportar").addEventListener("click",function(){
+ coletarTudo();
  var hoje=new Date().toISOString().slice(0,10);
  baixar("receitas-lissie-"+hoje+".json",JSON.stringify({exportadoEm:new Date().toISOString(),versao:2,receitas:receitas,historicoPrecos:historicoPrecos,evento:evento,eventos:eventos,estoque:estoque},null,2),"application/json");
  var linhas=[["Receita","Rendimento","Custo total","Custo por unidade","Preço de venda","Sobra por unidade","Dobro do custo","Duas vezes e meia","Triplo do custo","Mão de obra (ganho)","Gás e energia (estimativa)"]];
@@ -871,15 +947,16 @@ function montarEvento(){
  });
  el.querySelectorAll("button[data-ev-abrir]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   salvarEvento();
+   coletarEventoDaTela();salvarEvento();
    var alvo=eventos.filter(function(e){return e.id===btn.getAttribute("data-ev-abrir")})[0];
    if(alvo){evento=alvo;salvarEvento();montarEvento();}
   });
  });
  var campoNome=el.querySelector('[data-ev="nome"]');
- if(campoNome)campoNome.addEventListener("change",function(){montarEvento()});
+ if(campoNome)campoNome.addEventListener("change",function(){coletarEventoDaTela();salvarEvento();atualizarEvento()});
  el.querySelectorAll("button[data-ev-acao]").forEach(function(btn){
   btn.addEventListener("click",function(){
+   coletarEventoDaTela();
    var a=btn.getAttribute("data-ev-acao");
    if(a==="novo"){salvarEvento();if(eventoTemConteudo(evento))evento=novoEvento();salvarEvento();montarEvento();var n=document.querySelector('[data-ev="nome"]');if(n)n.focus();return}
    if(a==="excluir"){
@@ -1026,22 +1103,27 @@ function montarEstoque(){
    salvarEstoque();
    receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
   });
-  inp.addEventListener("change",function(){montarEstoque()});
+  inp.addEventListener("change",function(){
+   estoque[+inp.getAttribute("data-est")][inp.getAttribute("data-est-campo")]=inp.value;
+   salvarEstoque();receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
+  });
  });
  el.querySelectorAll("[data-est-editar]").forEach(function(b){
   b.addEventListener("click",function(){
+   coletarEstoqueDaTela();salvarEstoque();
    estoqueEditandoId=estoque[+b.getAttribute("data-est-editar")].id;montarEstoque();
    var q=el.querySelector('[data-est="'+b.getAttribute("data-est-editar")+'"][data-est-campo="qtd"]');if(q)q.focus();
   });
  });
  el.querySelectorAll("[data-est-pronto]").forEach(function(b){
   b.addEventListener("click",function(){
-   estoqueEditandoId=null;salvarEstoque();montarEstoque();
+   coletarEstoqueDaTela();estoqueEditandoId=null;salvarEstoque();montarEstoque();
    receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
   });
  });
  el.querySelectorAll("[data-est-add]").forEach(function(b){
   b.addEventListener("click",function(){
+   coletarEstoqueDaTela();
    var novoItem={id:id(),nome:b.getAttribute("data-est-add"),qtd:"",un:b.getAttribute("data-est-un")||"un"};
    estoque.unshift(novoItem);estoqueEditandoId=novoItem.id;
    salvarEstoque();montarEstoque();
@@ -1050,6 +1132,7 @@ function montarEstoque(){
  });
  el.querySelectorAll("[data-est-tirar]").forEach(function(b){
   b.addEventListener("click",function(){
+   coletarEstoqueDaTela();
    var idx=+b.getAttribute("data-est-tirar"),fora=estoque.splice(idx,1)[0];
    estoqueEditandoId=null;salvarEstoque();montarEstoque();
    receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
@@ -1061,6 +1144,7 @@ function montarEstoque(){
  });
  var novo=el.querySelector("[data-est-novo]");
  if(novo)novo.addEventListener("click",function(){
+  coletarEstoqueDaTela();
   var novoItem={id:id(),nome:"",qtd:"",un:"un"};
   estoque.push(novoItem);estoqueEditandoId=novoItem.id;salvarEstoque();montarEstoque();
   var n=document.querySelector('[data-est="'+(estoque.length-1)+'"][data-est-campo="nome"]');if(n)n.focus();
@@ -1194,6 +1278,7 @@ function conclusaoEventoHtml(){
 document.addEventListener("click",function(ev){
  var btn=ev.target.closest?ev.target.closest("[data-concluir-receita],[data-desfazer-receita],[data-concluir-evento],[data-desfazer-evento]"):null;
  if(!btn)return;
+ coletarTudo();
  if(btn.hasAttribute("data-concluir-receita")){
   var i=+btn.getAttribute("data-concluir-receita"),r=receitas[i];
   var desejado=num(r.quantidadeDesejada);if(!r||desejado==null||desejado<=0)return;
@@ -1312,6 +1397,7 @@ function montarDashboard(){
 document.addEventListener("click",function(ev){
  var b=ev.target.closest?ev.target.closest("[data-usar-preco]"):null;
  if(!b)return;
+ coletarTudo();
  var i=+b.getAttribute("data-usar-preco"),unit=custoUnitario(receitas[i]);
  if(unit==null)return;
  receitas[i].precoVenda=(unit*parseFloat(b.getAttribute("data-mult"))).toFixed(2).replace(".",",");
