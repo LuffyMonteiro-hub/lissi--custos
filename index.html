@@ -195,6 +195,26 @@ body[data-tela="editar"] main{padding-bottom:110px}
 .conferencia-caixa .compra li{align-items:flex-start}
 .conferencia-caixa .compra small{display:block;font-size:14px}
 .concluido-box{background:#E4F2E8;border:1px solid #B9DCC4;border-radius:10px;padding:10px 12px;margin-top:10px}
+
+/* Ajustes do teste multi-persona 15/12 */
+.aviso-forte{background:#FFF5F4;border:2px solid var(--vermelho);border-radius:10px;padding:10px 12px;margin:10px 0;font-weight:700}
+.preco-final-box{background:#E4F2E8;border:1px solid #B9DCC4;border-radius:10px;padding:10px 12px;margin:10px 0}
+.barra-evento{position:fixed;left:0;right:0;bottom:0;z-index:8;background:rgba(247,240,227,.98);border-top:2px solid var(--dourado);padding:9px 14px calc(9px + env(safe-area-inset-bottom))}
+.barra-evento .dentro{max-width:820px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.barra-evento .valores{flex:1;font-size:14px;line-height:1.25}.barra-evento .valores strong{display:block;font-size:20px;color:var(--vinho)}
+.barra-evento button{flex:1}
+body[data-tela="eventos"] main{padding-bottom:118px}
+body[data-tela="lista"]:not(.mostrar-sem-custo):not(.buscando) .receita.sem-custo{display:none}
+#mostrar-sem-custo{width:100%;margin:4px 0 12px}
+#sem-resultado{margin:10px 0}
+.tirar-x{min-height:48px}
+.linha-ing .campos3{grid-template-columns:1fr .65fr}
+.linha-ing .campos3>div:first-child{grid-column:1/-1}
+.chips-valor{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.chips-valor button{min-height:48px;padding:8px 14px}
+#mascote{bottom:158px;width:52px}
+#mascote-btn{bottom:158px;width:44px;height:44px;min-height:44px;opacity:.55}
+.previa-orcamento{white-space:pre-wrap;background:#fff;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:15px}
 </style>
 </head>
 <body>
@@ -214,6 +234,8 @@ body[data-tela="editar"] main{padding-bottom:110px}
 <button class="principal" id="ir-modelos" type="button">＋ Nova receita</button>
 <div class="busca"><label for="busca">Procurar receita salva</label><input id="busca" type="search" placeholder="Ex.: brigadeiro, brownie, travessa..."></div>
 <h2 class="secao-titulo">Receitas salvas</h2>
+<div id="sem-resultado" class="faltando" hidden></div>
+<button type="button" class="secundario" id="mostrar-sem-custo" hidden></button>
 </div>
 <div id="lista"></div>
 <div id="tela-modelos" hidden>
@@ -248,20 +270,27 @@ var MODELOS=[
 {nome:"Brownie",rendUn:"pedaços",ing:[["Chocolate meio amargo","g",1,"kg"],["Manteiga","g",500,"g"],["Açúcar","g",1,"kg"],["Ovos","un",30,"un"],["Farinha de trigo","g",1,"kg"],["Cacau em pó","g",200,"g"],["Castanha","g",200,"g"]]},
 {nome:"Travessa Felicidade",rendUn:"travessas",ing:[["Leite condensado","un",1,"un"],["Creme de leite","un",1,"un"],["Leite Ninho","g",400,"g"],["Chocolate meio amargo","g",1,"kg"],["Morango","g",500,"g"],["Brownie (sub-receita)","un",1,"un"]]},
 {nome:"Docinhos personalizados",rendUn:"docinhos",ing:[["Leite condensado","un",1,"un"],["Creme de leite","un",1,"un"],["Manteiga","g",500,"g"],["Chocolate em pó","g",200,"g"],["Granulado","g",100,"g"],["Caixinha presenteável","un",1,"un"]]},
+{nome:"Brigadeiro de ninho",rendUn:"docinhos",ing:[["Leite condensado","un",1,"un"],["Creme de leite","un",1,"un"],["Manteiga","g",500,"g"],["Leite Ninho","g",400,"g"],["Leite Ninho pra enrolar","g",400,"g"]]},
 {nome:"Bolo simples",rendUn:"bolos",ing:[["Farinha de trigo","g",1,"kg"],["Açúcar","g",1,"kg"],["Ovos","un",30,"un"],["Manteiga","g",500,"g"],["Leite","ml",1,"l"],["Fermento químico","g",100,"g"]]},
 {nome:"Mini panetone",rendUn:"minis",ing:[["Farinha de trigo","g",1,"kg"],["Açúcar","g",1,"kg"],["Manteiga","g",500,"g"],["Ovos","un",30,"un"],["Fermento biológico","g",10,"g"],["Gotas de chocolate","g",500,"g"],["Celofane","un",1,"un"],["Tag e adesivo","un",1,"un"]]}];
 var CHAVE_UI="lissie-receitas-ui", abertaId=null;
 var telaAtual="lista", receitaAtualId=null, passoAtual=1, buscaValor="";
 try{passoAtual=Math.min(5,Math.max(1,parseInt(localStorage.getItem("lissie-receitas-passo")||"1",10)||1))}catch(e){}
-function guardarPasso(){try{localStorage.setItem("lissie-receitas-passo",String(passoAtual))}catch(e){}}
+function guardarPasso(){try{localStorage.setItem("lissie-receitas-passo",String(passoAtual));
+ if(receitaAtualId){var mapa={};try{mapa=JSON.parse(localStorage.getItem("lissie-receitas-passos")||"{}")}catch(e){}
+ mapa[receitaAtualId]=passoAtual;localStorage.setItem("lissie-receitas-passos",JSON.stringify(mapa))}}catch(e){}}
+function passoSalvo(id){try{var mapa=JSON.parse(localStorage.getItem("lissie-receitas-passos")||"{}");
+ if(mapa[id])return Math.min(5,Math.max(1,+mapa[id]||1))}catch(e){}return passoAtual}
 function irPara(tela,passo){
  if(typeof coletarTudo==="function"&&receitas.length)coletarTudo();
- telaAtual=tela;if(passo)passoAtual=passo;guardarPasso();aplicarNavegacao(true);
+ telaAtual=tela;if(passo)passoAtual=passo;guardarPasso();
+ if(tela==="estoque"&&typeof montarEstoque==="function")montarEstoque();
+ aplicarNavegacao(true);
 }
 function abrirReceita(id,passo){
  receitaAtualId=id;abertaId=id;
  try{localStorage.setItem(CHAVE_UI,id)}catch(e){}
- irPara("editar",passo||1);
+ irPara("editar",passo||passoSalvo(id));
 }
 function aplicarNavegacao(rolar){
  document.body.setAttribute("data-tela",telaAtual);
@@ -297,6 +326,13 @@ function aplicarNavegacao(rolar){
    if(prox)prox.textContent=passoAtual>=5?"✓ Pronto, salvar e voltar":(passoAtual===4?"Ver resultado →":"Próximo →");
   }
  });
+ var semRes=document.getElementById("sem-resultado");
+ if(semRes){
+  var visiveis=0;
+  document.querySelectorAll(".receita").forEach(function(sec){if(!sec.hidden)visiveis++});
+  semRes.hidden=!(telaAtual==="lista"&&buscaValor&&visiveis===0);
+  if(!semRes.hidden)semRes.innerHTML="Não achei nenhuma receita com esse nome. Confira a escrita ou toque em <strong>＋ Nova receita</strong> pra criar.";
+ }
  if(rolar)window.scrollTo({top:0,behavior:"auto"});
 }
 try{abertaId=localStorage.getItem(CHAVE_UI)}catch(e){}
@@ -351,6 +387,25 @@ function custoIngrediente(x){
  if(DIM[x.unUso]!==DIM[x.unCompra])return null;
  return preco*(usado*FATOR[x.unUso])/(qtd*FATOR[x.unCompra]);
 }
+function chaveNome(nome){return String(nome||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ")}
+function nomeExibicao(r){return (r.nome||"").trim()||"Receita sem nome"}
+function textoCustoIngrediente(x){
+ var c=custoIngrediente(x);
+ if(c!=null)return "Custo na receita: "+moeda(c);
+ if(DIM[x.unUso]!==DIM[x.unCompra])return "Custo na receita: — unidades diferentes: confira se é g/kg ou ml/L";
+ if((x.nome||"").trim()&&(num(x.usado)!=null||num(x.precoCompra)!=null))return "Custo na receita: — falta preencher uso, preço do pacote ou quanto veio nele";
+ return "Custo na receita: — ainda sem valor, não entrou na conta";
+}
+function pendenciasReceita(r){
+ var lista=[];
+ r.ingredientes.forEach(function(x){
+  var nome=(x.nome||"").trim();if(!nome)return;
+  if(custoIngrediente(x)!=null)return;
+  var motivo=DIM[x.unUso]!==DIM[x.unCompra]?"unidade diferente":((num(x.usado)!=null&&num(x.usado)<0)||(num(x.precoCompra)!=null&&num(x.precoCompra)<0)?"valor negativo":"sem valor completo");
+  lista.push(nome+" ("+motivo+")");
+ });
+ return lista;
+}
 function custoReceita(r,vistos){
  var c=componentes(r,vistos);
  if(!c.tem)return null;
@@ -394,6 +449,13 @@ function coletarEstoqueDaTela(){
   var e=estoque[+inp.getAttribute("data-est")];if(e)e[inp.getAttribute("data-est-campo")]=inp.value;
  });
 }
+var atualizarTimer=null;
+function atualizarDepois(){
+ clearTimeout(atualizarTimer);
+ atualizarTimer=setTimeout(function(){
+  receitas.forEach(function(_,k){atualizar(k)});montarDashboard();atualizarEvento();
+ },450);
+}
 function coletarTudo(){
  coletarReceitasDaTela();coletarEventoDaTela();coletarEstoqueDaTela();
  salvar();
@@ -426,7 +488,7 @@ function carregar(){
  }catch(e){}
 }
 function campo(rotulo,valor,attrs,placeholder){
- return '<div><label>'+rotulo+'</label><input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+rotulo+'" placeholder="'+(placeholder||"0")+'" value="'+esc(val(valor))+'" '+attrs+'></div>';
+ return '<div><label>'+rotulo+'</label><input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+rotulo+'" placeholder="'+(placeholder||"—")+'" value="'+esc(val(valor))+'" '+attrs+'></div>';
 }
 function opcoesUnidade(sel){
  return ["g","kg","ml","l","un"].map(function(u){
@@ -446,25 +508,28 @@ function montar(){
  });
  var cont=document.getElementById("continuar");
  var ultima=receitas.filter(function(r){return r.id===abertaId})[0];
- if(ultima){cont.style.display="block";cont.innerHTML="<button type=\"button\" class=\"principal\" data-abrir=\""+ultima.id+"\">▶ Continuar: "+esc(ultima.nome)+"</button>"}
+ if(ultima){cont.style.display="block";cont.innerHTML="<button type=\"button\" class=\"principal\" data-continuar=\""+ultima.id+"\">▶ Continuar: "+esc(nomeExibicao(ultima))+" (passo "+passoSalvo(ultima.id)+" de 5)</button>"}
  else cont.style.display="none";
  var favs=favoritos();
  var html="";
+ var qtdSemCusto=0;
  receitas.forEach(function(r,i){
-  var unit=custoUnitario(r);
-  html+='<section class="receita" data-i="'+i+'" data-id="'+r.id+'" data-nome="'+esc(r.nome)+'">'
-   +'<button type="button" class="cartao-receita" data-abrir="'+r.id+'"><span><strong>'+esc(r.nome)+'</strong><small id="card-custo-'+i+'">'+(unit!=null?"Custo "+moeda(unit)+" por unidade":"Ainda sem custo — toque pra preencher")+'</small></span><span class="abrir">Abrir ›</span></button>'
+  var unit=custoUnitario(r),totalCard=custoReceita(r);
+  var comecada=totalCard!=null||num(r.rendimento)!=null||num(r.precoVenda)!=null||r.ingredientes.some(function(x){return num(x.usado)!=null||num(x.precoCompra)!=null});
+  if(!comecada)qtdSemCusto++;
+  html+='<section class="receita'+(comecada?"":" sem-custo")+'" data-i="'+i+'" data-id="'+r.id+'" data-nome="'+esc(r.nome)+'">'
+   +'<button type="button" class="cartao-receita" data-abrir="'+r.id+'"><span><strong>'+esc(nomeExibicao(r))+'</strong><small id="card-custo-'+i+'">'+(unit!=null?"Custo "+moeda(unit)+" por unidade":(totalCard!=null?"Custo da receita "+moeda(totalCard)+" — falta o rendimento":"Ainda sem custo — toque pra preencher"))+'</small></span><span class="abrir">Abrir ›</span></button>'
    +'<div class="edicao" hidden>'
    +'<button type="button" class="voltar" data-voltar>← Receitas salvas</button>'
-   +'<h2>'+esc(r.nome)+'</h2>'
+   +'<h2>'+esc(nomeExibicao(r))+'</h2>'
    +'<div class="resumo-fixo" id="resumo-'+i+'"></div>'
    +'<div class="passos-chips" role="navigation" aria-label="Passos da receita">'
-   +[[1,"Nome"],[2,"Ingredientes"],[3,"Dentro"],[4,"Trabalho"],[5,"Resultado"]].map(function(p){return '<button type="button" class="chip-passo" data-passo="'+p[0]+'"><b>'+p[0]+'</b>'+p[1]+'</button>'}).join("")
+   +[[1,"Nome"],[2,"Ingredientes"],[3,"Recheio"],[4,"Trabalho"],[5,"Resultado"]].map(function(p){return '<button type="button" class="chip-passo" data-passo="'+p[0]+'"><b>'+p[0]+'</b>'+p[1]+'</button>'}).join("")
    +'</div>'
    +'<div data-passo-tela="1"><h3 class="passo">Nome e quantos produtos rende</h3><p class="dica">Ex.: rende 4 chocotones, ou 20 docinhos.</p>';
-  html+='<div class="campos"><div style="grid-column:1/-1"><label>Nome da receita</label><input data-campo="nome" value="'+esc(r.nome)+'"></div>'
+  html+='<div class="campos"><div style="grid-column:1/-1"><label>Nome da receita</label><input data-campo="nome" data-nome-receita="1" value="'+esc(r.nome)+'"></div>'
    +campo("Quantos produtos esta receita rende",r.rendimento,'data-campo="rendimento"')
-   +'</div><details class="mais-opcoes"'+(num(r.precoVenda)!=null?" open":"")+'><summary>Mais opções: preço de venda e unidade</summary><div class="campos">'
+   +'</div><details class="mais-opcoes"'+(num(r.precoVenda)!=null?" open":"")+'><summary>Já vende por algum preço? (opcional)</summary><div class="campos">'
    +campo("Preço de venda por unidade (R$)",r.precoVenda,'data-campo="precoVenda"')
    +'<div><label>Unidade do rendimento</label><input data-campo="rendUn" value="'+esc(r.rendUn)+'"></div></div></details></div>';
   html+='<div data-passo-tela="2" hidden><h3 class="passo">Ingredientes</h3><p class="dica">Quanto usou e quanto pagou. Ex.: usou 200 g, pagou R$ 6 no pacote de 1 kg.</p>';
@@ -478,10 +543,10 @@ function montar(){
     +'<div><label>Ingrediente</label><input list="ingredientes-comuns" data-ing="'+j+'" data-campo="nome" value="'+esc(x.nome)+'" placeholder="Escolha ou escreva"></div>'
     +campo("Quanto usou",x.usado,'data-ing="'+j+'" data-campo="usado"')
     +'<div><label>Unidade</label><select data-ing="'+j+'" data-campo="unUso">'+opcoesUnidade(x.unUso)+'</select></div>'
-    +campo("Preço que pagou (R$)",x.precoCompra,'data-ing="'+j+'" data-campo="precoCompra"')
-    +campo("Quanto veio na compra",x.qtdCompra,'data-ing="'+j+'" data-campo="qtdCompra"')
+    +campo("Preço do pacote todo que pagou (R$)",x.precoCompra,'data-ing="'+j+'" data-campo="precoCompra"')
+    +campo("Quanto veio no pacote",x.qtdCompra,'data-ing="'+j+'" data-campo="qtdCompra"')
     +'<div><label>Unidade da compra</label><select data-ing="'+j+'" data-campo="unCompra">'+opcoesUnidade(x.unCompra)+'</select></div>'
-    +'</div><div class="custo-ing">Custo na receita: '+(c!=null?moeda(c):(DIM[x.unUso]!==DIM[x.unCompra]?"— unidades diferentes: confira se é g/kg ou ml/L":"— preencha uso, preço e quantidade comprada"))+'</div>'
+    +'</div><div class="custo-ing">'+esc(textoCustoIngrediente(x))+'</div>'
     +'<button type="button" class="tirar-x" data-acao="tirar-ing" data-j="'+j+'">Tirar ingrediente</button></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-ing">＋ Adicionar ingrediente</button></div>';
@@ -491,15 +556,18 @@ function montar(){
      return '<option value="'+y.id+'"'+(s.receitaId===y.id?" selected":"")+'>'+esc(y.nome)+'</option>'}).join("");
    html+='<div class="linha-ing"><div class="campos"><div><label>Receita salva</label><select data-sub="'+j+'" data-campo="receitaId"><option value="">Escolha...</option>'+opts+'</select></div>'
     +campo("Quantas unidades dela usou",s.quantidade,'data-sub="'+j+'" data-campo="quantidade"')+'</div>'
-    +'<button type="button" class="tirar-x" data-acao="tirar-sub" data-j="'+j+'">Tirar sub-receita</button></div>';
+    +'<button type="button" class="tirar-x" data-acao="tirar-sub" data-j="'+j+'">Tirar receita de dentro</button></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-sub">＋ Usar receita salva</button></div>';
-  html+='<div data-passo-tela="4" hidden><h3 class="passo">Seu trabalho, gás/energia e embalagem</h3><p class="dica">Gás e energia: <strong>estimativa de R$ 2,50/hora</strong> — ajuste se a sua conta for outra.</p><div class="campos">'
-   +campo("Horas de trabalho",r.horasTrabalho,'data-campo="horasTrabalho"')
+  html+="<div data-passo-tela=\"4\" hidden><h3 class=\"passo\">Seu trabalho, gás/energia e embalagem</h3><p class=\"dica\">30 min = 0,5 · 1 h 30 = 1,5. Gás/energia é uma <strong>estimativa de R$ 2,50 por hora de fogão/forno</strong> pra esse custo não ficar esquecido — não precisa mexer agora.</p><div class=\"campos\">"
+   +campo("Horas de trabalho (você mexendo)",r.horasTrabalho,'data-campo="horasTrabalho"')
    +campo("Valor da sua hora (R$)",r.valorHora,'data-campo="valorHora"')
-   +campo("Horas de forno/cozinha",r.horasCozinha,'data-campo="horasCozinha"')
+   +'<div style="grid-column:1/-1"><p class="dica">Não sabe o valor da sua hora? Ex.: tirar R$ 2.400 no mês trabalhando 160 h = <strong>R$ 15/h</strong>. Comece por um destes e ajuste depois:</p><div class="chips-valor">'
+   +[10,15,20].map(function(v){return '<button type="button" class="chip" data-valor-hora="'+v+'">R$ '+v+'/h</button>'}).join("")+'</div></div>'
+   +campo("Horas de fogão/forno ligado",r.horasCozinha,'data-campo="horasCozinha"')
    +campo("Gás e energia por hora — estimativa (R$)",r.gasEnergiaHora,'data-campo="gasEnergiaHora"')
-   +campo("Embalagem da receita toda (R$)",r.embalagem,'data-campo="embalagem"')
+   +campo("Embalagem de todos juntos (R$)",r.embalagem,'data-campo="embalagem"')
+   +'<p class="dica" style="grid-column:1/-1">Embalagem: some todas. Ex.: 50 forminhas de R$ 0,10 = R$ 5,00.</p>' 
    +'</div><details class="mais-opcoes"'+((num(r.operacionalHora)!=null||num(r.outros)!=null||String(r.intensidade)!=="1")?" open":"")+'><summary>Mais opções (quase nunca precisa)</summary><div class="campos">'
    +campo("Outros da cozinha por hora: água, limpeza (R$)",r.operacionalHora,'data-campo="operacionalHora"')
    +'<div><label>Intensidade de uso da cozinha</label><select data-campo="intensidade">'
@@ -523,6 +591,13 @@ function montar(){
  });
  if(!receitas.length)html='<section class="como vazio"><strong>Nenhuma receita ainda</strong><p>Toque em Nova receita e escolha um modelo — os ingredientes já vêm listados, você só coloca os valores.</p></section>';
  document.getElementById("lista").innerHTML=html;
+ var btnSem=document.getElementById("mostrar-sem-custo");
+ if(btnSem){
+  btnSem.hidden=qtdSemCusto===0;
+  btnSem.textContent=document.body.classList.contains("mostrar-sem-custo")
+   ?"Esconder receitas pra preencher ("+qtdSemCusto+")"
+   :"Mostrar receitas pra preencher quando quiser ("+qtdSemCusto+")";
+ }
  ligar(); receitas.forEach(function(_,i){atualizar(i)}); montarEvento(); montarEstoque(); montarDashboard(); aplicarNavegacao(false);
 }
 function atualizar(i){
@@ -531,9 +606,18 @@ function atualizar(i){
  var resumo=document.getElementById("resumo-"+i);
  if(resumo)resumo.innerHTML=unit!=null?'<span>Custo por unidade<small>✓ salvo automático</small></span><strong>'+moeda(unit)+'</strong>':(total!=null?'<span>Custo da receita toda<small>preencha quantos produtos rende</small></span><strong>'+moeda(total)+'</strong>':'<span>Custo por unidade<small>preencha um ingrediente pra ver</small></span><strong>—</strong>');
  var card=document.getElementById("card-custo-"+i);
- if(card)card.textContent=unit!=null?"Custo "+moeda(unit)+" por unidade":"Ainda sem custo — toque pra preencher";
- if(total==null){el.innerHTML='<div class="faltando">Falta pouco: preencha <strong>quanto usou</strong> e <strong>quanto pagou</strong> num ingrediente que o custo aparece aqui.</div>';return}
+ if(card)card.textContent=unit!=null?"Custo "+moeda(unit)+" por unidade":(total!=null?"Custo da receita "+moeda(total)+" — falta o rendimento":"Ainda sem custo — toque pra preencher");
+ var secAtual=document.querySelector('.receita[data-i="'+i+'"]');
+ if(secAtual)secAtual.querySelectorAll(".linha-ing .custo-ing").forEach(function(elLinha,j){
+  if(r.ingredientes[j])elLinha.textContent=textoCustoIngrediente(r.ingredientes[j]);
+ });
+ var pendencias=pendenciasReceita(r);
+ if(total==null){el.innerHTML='<div class="faltando">Falta pouco: preencha <strong>quanto usou</strong> e <strong>quanto pagou no pacote</strong> num ingrediente que o custo aparece aqui.</div>'
+  +(pendencias.length?'<div class="aviso-forte">⚠️ Fora da conta por enquanto: '+esc(pendencias.join(", "))+'.</div>':"");return}
  var h="";
+ if(pendencias.length)h+='<div class="aviso-forte">⚠️ Atenção: '+esc(pendencias.join(", "))+' não entrou na conta. Se você usa, volte ao Passo 2; se não usa, tire da lista. O preço abaixo pode estar baixo.</div>';
+ if(unit!=null&&unit>200)h+='<div class="aviso-forte">⚠️ Custo por unidade bem alto ('+moeda(unit)+'). Confira se não entrou um zero a mais ou unidade trocada.</div>';
+ if(unit!=null)h+='<div class="preco-final-box">Cada unidade ('+esc(r.rendUn||"unidades")+') custa <strong>'+moeda(unit)+'</strong>, já com seu trabalho contado. Abaixo você escolhe por quanto vender.</div>';
  if(unit==null)h+='<div class="faltando">Custo da receita toda: <strong>'+moeda(total)+'</strong>. Agora preencha <strong>quantos produtos ela rende</strong> (Passo 1) pra ver o custo de cada um.</div>';
  else{}
  /* Conta discriminada, sempre */
@@ -541,19 +625,29 @@ function atualizar(i){
  h+='<div class="linha"><span>Ingredientes</span><strong>'+moeda(comp.ingredientes)+'</strong></div>';
  if(comp.temTrabalho)h+='<div class="linha"><span>💪 Seu ganho de mão de obra'+(comp.horasTrabalho>0?" ("+fmtNum(comp.horasTrabalho)+" h)":"")+'</span><strong class="pos">'+moeda(comp.trabalho)+'</strong></div>';
  else h+='<div class="linha"><span>💪 Seu ganho de mão de obra</span><span>preencha suas horas e o valor da hora no Passo 4</span></div>';
- h+='<div class="linha"><span>🔥 Gás e energia (estimativa'+(comp.gasEstimadoSemHoras?", 1 h":"")+")</span><strong>"+moeda(comp.gasEnergia)+'</strong></div>';
+ h+='<div class="linha"><span>🔥 Gás e energia (estimativa'+(comp.gasEstimadoSemHoras?", 1 h assumida":"")+')</span><strong>'+moeda(comp.gasEnergia)+'</strong></div>';
  if(comp.operacional>0)h+='<div class="linha"><span>Outros da cozinha</span><strong>'+moeda(comp.operacional)+'</strong></div>';
  if(comp.embalagem>0)h+='<div class="linha"><span>Embalagem e outros</span><strong>'+moeda(comp.embalagem)+'</strong></div>';
- h+='<div class="linha"><span><strong>Custo total da receita</strong></span><strong>'+moeda(total)+'</strong></div></div>';
+ h+='<div class="linha"><span><strong>Custo total da receita</strong></span><strong>'+moeda(total)+'</strong></div>';
+ h+='<details class="mais-opcoes"><summary>Ver a conta ingrediente por ingrediente</summary>'
+  +r.ingredientes.filter(function(x){return (x.nome||"").trim()}).map(function(x){
+    var cv=custoIngrediente(x);
+    return '<div class="linha"><span>'+esc(x.nome)+' · usou '+esc(val(x.usado))+' '+esc(rotuloUnidade(x.unUso))+' · pacote '+moeda(num(x.precoCompra)||0)+' / '+esc(val(x.qtdCompra))+' '+esc(rotuloUnidade(x.unCompra))+'</span><strong>'+(cv!=null?moeda(cv):"fora da conta")+'</strong></div>';
+   }).join("")
+  +(unit!=null?'<div class="linha"><span>'+moeda(total)+' ÷ '+fmtNum(num(r.rendimento))+' '+esc(r.rendUn||"unidades")+'</span><strong>'+moeda(unit)+' por unidade</strong></div>':"")
+  +'<div class="linha"><span>Gás/energia: '+fmtNum(comp.gasHoras)+' h × '+moeda(comp.gasTaxa)+'/h'+(comp.intensidade!==1?" × intensidade "+fmtNum(comp.intensidade):"")+' (estimativa)</span><strong>'+moeda(comp.gasEnergia)+'</strong></div>'
+  +'</details></div>';
  if(unit!=null){
-  h+='<p class="dica"><strong>Por quanto vender?</strong> Toque numa opção pra usar esse preço:</p><div class="sugestoes">'
-   +[[2,"Dobro do custo"],[2.5,"Duas vezes e meia"],[3,"Triplo do custo"]].map(function(op){
+  h+='<p class="dica"><strong>Por quanto vender?</strong> Na dúvida, comece pelo do meio. Toque numa opção pra usar esse preço:</p><div class="sugestoes">'
+   +[[2,"Dobro do custo","mínimo pra não trabalhar de graça"],[2.5,"Duas vezes e meia","o mais usado pra encomenda direta ⭐"],[3,"Triplo do custo","taxa de app, revenda ou premium"]].map(function(op){
      var p=unit*op[0],escolhida=preco!=null&&Math.abs(preco-p)<0.01;
-     return '<button type="button" class="sug'+(escolhida?" escolhida":"")+'" data-usar-preco="'+i+'" data-mult="'+op[0]+'"><span>'+op[1]+'</span><b>'+moeda(p)+'</b><small>sobra '+moeda(p-unit)+' por unidade</small></button>'}).join("")
+     return '<button type="button" class="sug'+(escolhida?" escolhida":"")+'" data-usar-preco="'+i+'" data-mult="'+op[0]+'"><span>'+op[1]+'</span><b>'+moeda(p)+'</b><small>'+op[2]+'</small><small>sobram '+moeda(p-unit)+' além do seu trabalho já pago</small></button>'}).join("")
    +'</div>';
   if(preco!=null&&preco>0){
    var margem=preco-unit,pct=margem/preco*100,classe=margem>=0?"pos":"neg";
-   h+='<div class="linha" style="margin-top:8px"><span>No seu preço de '+moeda(preco)+' sobra, além da sua mão de obra já contada</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'%)</span></div>';
+   h+='<div class="linha" style="margin-top:8px"><span>No seu preço de '+moeda(preco)+' sobra, além da sua mão de obra já contada</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'% do preço)</span></div>';
+   if(comp.temTrabalho&&num(r.rendimento)>0)h+='<div class="linha"><span>Seu ganho total na receita (mão de obra + sobra)</span><strong class="pos">'+moeda(comp.trabalho+margem*num(r.rendimento))+'</strong></div>';
+   h+='<div class="preco-final-box">✅ Pronto: venda cada unidade por <strong>'+moeda(preco)+'</strong>. Já está salvo neste celular.</div>';
   }
  }
  h+=escalaHtml(r,i);
@@ -563,7 +657,7 @@ function ligar(){
  document.querySelectorAll(".receita").forEach(function(sec){
   var i=+sec.getAttribute("data-i");
   sec.querySelectorAll("[data-abrir]").forEach(function(b){
-   b.addEventListener("click",function(){abrirReceita(b.getAttribute("data-abrir"),1)});
+   b.addEventListener("click",function(){abrirReceita(b.getAttribute("data-abrir"))});
   });
   sec.querySelectorAll("[data-voltar]").forEach(function(b){
    b.addEventListener("click",function(){salvar();irPara("lista")});
@@ -580,7 +674,15 @@ function ligar(){
     guardarPasso();aplicarNavegacao(true);
    });
   });
+  sec.querySelectorAll("[data-valor-hora]").forEach(function(b){
+   b.addEventListener("click",function(){
+    coletarTudo();receitas[i].valorHora=b.getAttribute("data-valor-hora");
+    var campoHora=sec.querySelector('[data-campo="valorHora"]');if(campoHora)campoHora.value=b.getAttribute("data-valor-hora");
+    salvar();atualizar(i);
+   });
+  });
   sec.querySelectorAll("input,select").forEach(function(inp){
+   if(inp.hasAttribute("data-nome-receita"))inp.addEventListener("focus",function(){setTimeout(function(){inp.select()},0)});
    inp.addEventListener("input",function(){
     var campoNome=inp.getAttribute("data-campo");
     if(inp.hasAttribute("data-ing"))receitas[i].ingredientes[+inp.getAttribute("data-ing")][campoNome]=inp.value;
@@ -598,7 +700,7 @@ function ligar(){
     salvar();
     /* Recalcula sem remontar a tela, pra não perder o foco enquanto digita. */
     receitas.forEach(function(_,k){atualizar(k)}); montarDashboard(); atualizarEvento();
-    if(campoNome==="nome"){sec.querySelector("h2").textContent=inp.value;var cn=sec.querySelector(".cartao-receita strong");if(cn)cn.textContent=inp.value;sec.setAttribute("data-nome",inp.value)}
+    if(campoNome==="nome"&&!inp.hasAttribute("data-ing")&&!inp.hasAttribute("data-sub")){sec.querySelector("h2").textContent=inp.value.trim()||"Receita sem nome";var cn=sec.querySelector(".cartao-receita strong");if(cn)cn.textContent=inp.value.trim()||"Receita sem nome";sec.setAttribute("data-nome",inp.value)}
    });
    inp.addEventListener("focus",function(){
     if(inp.hasAttribute("data-ing")){
@@ -629,10 +731,13 @@ function ligar(){
     }
     if(inp.hasAttribute("data-ing")&&["nome","precoCompra","qtdCompra","unCompra"].indexOf(campoNome)>=0){
      var x1=receitas[i].ingredientes[+inp.getAttribute("data-ing")];
-     if((x1.nome||"").trim().toLowerCase()===inp._nomeAntes&&inp._nomeAntes)
-      registrarVariacao(x1.nome.trim(),inp._precoAntes,precoBase(x1));
+     if((x1.nome||"").trim().toLowerCase()===inp._nomeAntes&&inp._nomeAntes){
+      var antesVar=inp._precoAntes,nomeVar=x1.nome.trim();
+      clearTimeout(inp._varTimer);
+      inp._varTimer=setTimeout(function(){registrarVariacao(nomeVar,antesVar,precoBase(x1))},1500);
+     }
     }
-    salvar();receitas.forEach(function(_,k){atualizar(k)});montarDashboard();atualizarEvento();
+    salvar();atualizarDepois();
    });
   });
   sec.querySelectorAll("button[data-acao]").forEach(function(btn){
@@ -644,6 +749,7 @@ function ligar(){
      var ultimo=receitas[i].ingredientes[receitas[i].ingredientes.length-1];
      if(ultimo&&!(ultimo.nome||"").trim()&&num(ultimo.usado)==null){
       var vazio=sec.querySelector('[data-ing="'+(receitas[i].ingredientes.length-1)+'"][data-campo="nome"]');
+      toastBaixa("Preencha esta linha primeiro, depois adicione outra.",null);
       if(vazio){vazio.focus();vazio.scrollIntoView({block:"center"});return}
      }
      receitas[i].ingredientes.push(ing());
@@ -654,9 +760,10 @@ function ligar(){
      if(f){if(f.unUso)novo.unUso=f.unUso;if(f.precoCompra!=null)novo.precoCompra=f.precoCompra;if(f.qtdCompra!=null)novo.qtdCompra=f.qtdCompra;if(f.unCompra)novo.unCompra=f.unCompra}
      receitas[i].ingredientes.push(novo);
     }
-    if(a==="tirar-ing")receitas[i].ingredientes.splice(j,1);
+    var removido=null;
+    if(a==="tirar-ing"){removido={tipo:"ingrediente",item:receitas[i].ingredientes[j],indice:j};receitas[i].ingredientes.splice(j,1)}
     if(a==="add-sub")receitas[i].subreceitas.push({receitaId:"",quantidade:""});
-    if(a==="tirar-sub")receitas[i].subreceitas.splice(j,1);
+    if(a==="tirar-sub"){removido={tipo:"subreceita",item:receitas[i].subreceitas[j],indice:j};receitas[i].subreceitas.splice(j,1)}
     if(a==="pronto"){salvar();irPara("lista");return}
     if(a==="exportar"){document.getElementById("exportar").click();return}
     if(a==="usar-evento"){
@@ -668,9 +775,17 @@ function ligar(){
      }
      montarEvento();irPara("eventos");return;
     }
-    if(a==="duplicar"){var copia=JSON.parse(JSON.stringify(receitas[i]));copia.id=id();copia.nome+=" (cópia)";copia.baixasPedido=[];receitas.splice(i+1,0,copia);salvar();montar();abrirReceita(copia.id,1);return}
+    if(a==="duplicar"){var copia=JSON.parse(JSON.stringify(receitas[i]));copia.id=id();copia.nome=(copia.nome||"Receita sem nome")+" (cópia)";copia.baixasPedido=[];receitas.splice(i+1,0,copia);salvar();montar();abrirReceita(copia.id,1);toastBaixa("Você está editando a cópia. A original ficou como estava.",null);return}
     if(a==="excluir"){var fora=receitas.splice(i,1)[0];receitaAtualId=null;telaAtual="lista";salvar();montar();mostrarDesfazer(fora,i);return}
     salvar();montar();
+    if(removido&&removido.item){
+     var rem=removido,receitaRem=receitas[i];
+     toastBaixa("Tirei "+((rem.item.nome||"o item")||"o item")+".",function(){
+      if(rem.tipo==="ingrediente")receitaRem.ingredientes.splice(Math.min(rem.indice,receitaRem.ingredientes.length),0,rem.item);
+      else receitaRem.subreceitas.splice(Math.min(rem.indice,receitaRem.subreceitas.length),0,rem.item);
+      salvar();montar();
+     });
+    }
     if(a==="add-ing"||a==="add-fav"){
      var novoCampo=document.querySelector('.receita[data-i="'+i+'"] [data-ing="'+(receitas[i].ingredientes.length-1)+'"][data-campo="nome"]');
      if(novoCampo){novoCampo.focus();novoCampo.scrollIntoView({block:"center"})}
@@ -689,8 +804,20 @@ document.getElementById("ir-modelos").addEventListener("click",function(){irPara
 document.querySelectorAll("[data-ir]").forEach(function(b){
  b.addEventListener("click",function(){irPara(b.getAttribute("data-ir"))});
 });
+document.addEventListener("click",function(ev){
+ var cont=ev.target.closest?ev.target.closest("[data-continuar]"):null;
+ if(cont){abrirReceita(cont.getAttribute("data-continuar"));return}
+ var abrirEv=ev.target.closest?ev.target.closest("[data-abrir-receita-evento]"):null;
+ if(abrirEv)abrirReceita(abrirEv.getAttribute("data-abrir-receita-evento"),2);
+});
+var btnSemCusto=document.getElementById("mostrar-sem-custo");
+if(btnSemCusto)btnSemCusto.addEventListener("click",function(){
+ document.body.classList.toggle("mostrar-sem-custo");montar();
+});
 document.getElementById("busca").addEventListener("input",function(){
- buscaValor=this.value.trim().toLowerCase();aplicarNavegacao(false);
+ buscaValor=this.value.trim().toLowerCase();
+ document.body.classList.toggle("buscando",!!buscaValor);
+ aplicarNavegacao(false);
 });
 function baixar(nome,conteudo,tipo){
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;
@@ -708,6 +835,7 @@ document.getElementById("exportar").addEventListener("click",function(){
  });
  var csv=linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\n");
  baixar("receitas-lissie-"+hoje+".csv","﻿"+csv,"text/csv;charset=utf-8");
+ toastBaixa("Baixei 2 arquivos: .json (backup pra importar) e .csv (planilha). Pro Paulo, mande o .json.",null);
 });
 var arquivo=document.getElementById("arquivo");
 document.getElementById("importar").addEventListener("click",function(){arquivo.click()});
@@ -717,6 +845,8 @@ arquivo.addEventListener("change",function(){
  leitor.onload=function(){
   try{
    var d=JSON.parse(leitor.result);
+   if(!confirm("Importar substitui as receitas, eventos e estoque atuais deste aparelho. Guardei uma cópia de segurança interna antes. Continuar?")){arquivo.value="";return}
+   try{localStorage.setItem("lissie-backup-antes-importar",JSON.stringify({exportadoEm:new Date().toISOString(),receitas:receitas,eventos:eventos,estoque:estoque}))}catch(e){}
    if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(Array.isArray(d.eventos)&&d.eventos.length){eventos=d.eventos.map(normalizarEvento);evento=eventos[0];salvarEvento()}else if(d.evento&&Array.isArray(d.evento.itens)){evento=normalizarEvento(d.evento);salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}if(Array.isArray(d.estoque)){estoque=d.estoque.filter(function(e){return e&&e.nome}).map(function(e){if(!e.id)e.id=id();return e});salvarEstoque()}}
    else if(d&&Array.isArray(d.produtos)){
     /* Arquivo da versão anterior: produtos preenchidos viram receitas. */
@@ -757,13 +887,13 @@ function precoBase(x){
 function registrarVariacao(nome,antes,depois){
  if(!antes||!depois||antes.unidade!==depois.unidade||antes.valor<=0)return;
  var pct=(depois.valor-antes.valor)/antes.valor*100;
- if(Math.abs(pct)<0.5)return;
+ if(Math.abs(pct)<0.5||Math.abs(pct)>400)return;
  historicoPrecos.variacoes.unshift({nome:nome,de:antes.valor,para:depois.valor,unidade:depois.unidade,pct:pct,data:new Date().toISOString().slice(0,10)});
  historicoPrecos.variacoes=historicoPrecos.variacoes.slice(0,50);
  try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}
 }
 function componentes(r,vistos){
- vistos=vistos||{};var c={ingredientes:0,trabalho:0,gasEnergia:0,operacional:0,embalagem:0,tem:false,temTrabalho:false,horasTrabalho:0,horasCozinha:0,gasEstimadoSemHoras:false};
+ vistos=vistos||{};var c={ingredientes:0,trabalho:0,gasEnergia:0,operacional:0,embalagem:0,tem:false,temTrabalho:false,horasTrabalho:0,horasCozinha:0,gasEstimadoSemHoras:false,gasHoras:0,gasTaxa:2.5,intensidade:1};
  if(vistos[r.id])return c;vistos[r.id]=1;
  r.ingredientes.forEach(function(x){var v=custoIngrediente(x);if(v!=null){c.ingredientes+=v;c.tem=true}});
  r.subreceitas.forEach(function(s){
@@ -788,7 +918,7 @@ function componentes(r,vistos){
  if(c.tem||hc!=null){
   var horasGas=hc!=null?hc:1;
   if(hc==null)c.gasEstimadoSemHoras=true;
-  c.gasEnergia+=horasGas*taxaGas*inten;c.tem=true;
+  c.gasEnergia+=horasGas*taxaGas*inten;c.gasHoras+=horasGas;c.gasTaxa=taxaGas;c.intensidade=inten;c.tem=true;
  }
  return c;
 }
@@ -817,14 +947,22 @@ function coletarIngredientes(r,vezes,mapa,faltantes,vistos){
  return mapa;
 }
 function estoqueDe(nome,dim){
- var alvo=(nome||"").trim().toLowerCase(),total=0,achou=false;
+ var alvo=chaveNome(nome),total=0,achou=false;
  estoque.forEach(function(e){
-  if((e.nome||"").trim().toLowerCase()!==alvo)return;
+  if(chaveNome(e.nome)!==alvo)return;
   if(DIM[e.un]!==dim)return;
   var q=num(e.qtd);if(q==null||q<0)return;
   total+=q*FATOR[e.un];achou=true;
  });
  return achou?total:null;
+}
+function estoqueEstado(nome,dim){
+ var alvo=chaveNome(nome),achouNome=false,compativel=false;
+ estoque.forEach(function(e){
+  if(chaveNome(e.nome)!==alvo)return;
+  achouNome=true;if(DIM[e.un]===dim)compativel=true;
+ });
+ return {achouNome:achouNome,compativel:compativel};
 }
 function listaCompraHtml(mapa,faltantes){
  var itens=Object.keys(mapa).map(function(k){return mapa[k]}).sort(function(a,b){return a.nome.localeCompare(b.nome)});
@@ -835,13 +973,16 @@ function listaCompraHtml(mapa,faltantes){
    var falta=x.total-tem;
    if(falta>0.0001){extra='<br><small>você tem '+fmtQtd(tem,x.dim)+'</small>';faltas.push({nome:x.nome,dim:x.dim,falta:falta})}
    else extra='<br><small class="pos">✓ você já tem '+fmtQtd(tem,x.dim)+' no estoque</small>';
+  }else{
+   var estado=estoqueEstado(x.nome,x.dim);
+   extra='<br><small class="neg">⚠️ '+(estado.achouNome?"cadastrado com unidade diferente — confira no Estoque":"não está no estoque")+'</small>';
+   faltas.push({nome:x.nome,dim:x.dim,falta:x.total,naoCadastrado:!estado.achouNome,incompativel:estado.achouNome});
   }
   return '<li><span>'+esc(x.nome)+extra+'</span><strong>'+fmtQtd(x.total,x.dim)+'</strong></li>';
  }).join("")+'</ul>';
  if(faltas.length)h+='<div class="falta-box"><strong>🛒 Lista de falta — comprar/produzir:</strong><ul class="compra">'
-  +faltas.map(function(f){return '<li><span>'+esc(f.nome)+'</span><strong>'+fmtQtd(f.falta,f.dim)+'</strong></li>'}).join("")+'</ul></div>';
- else if(itens.length&&estoque.length)h+='<div class="ok-box">✓ Do que está cadastrado no estoque, não falta nada pra esse pedido.</div>';
- else if(itens.length)h+='<div class="aviso-estimativa">📦 Cadastre o que você já tem na aba <strong>Estoque</strong> que eu mostro aqui o que falta comprar.</div>';
+  +faltas.map(function(f){return '<li><span>'+esc(f.nome)+(f.naoCadastrado?' <small>(não está no estoque)</small>':(f.incompativel?' <small>(unidade diferente no estoque)</small>':""))+'</span><strong>'+fmtQtd(f.falta,f.dim)+'</strong></li>'}).join("")+'</ul></div>';
+ else if(itens.length)h+='<div class="ok-box">✓ Não falta nada pra esse pedido.</div>';
  if(faltantes&&faltantes.length)h+='<div class="aviso-estimativa">⚠️ Sem quantidade preenchida, não entrou na lista: '+esc(faltantes.join(", "))+'.</div>';
  return h;
 }
@@ -870,7 +1011,14 @@ function escalaHtml(r,i){
  h+='<div class="linha"><span>Receitas necessárias</span><strong>'+fmtNum(e.exatas)+' → faça '+e.inteiras+' inteira(s)</strong></div>';
  h+='<div class="linha"><span>Vai produzir</span><strong>'+fmtNum(e.produz)+(e.sobra>0?" (sobram "+fmtNum(e.sobra)+")":"")+'</strong></div>';
  h+='<div class="linha"><span>Custo total dessas receitas</span><strong>'+moeda(e.custoTotal)+'</strong></div>';
- h+=prontoEstoqueHtml(r.nome,e.desejado);
+ if(e.desejado>1000)h+='<div class="aviso-forte">⚠️ Quantidade bem grande ('+fmtNum(e.desejado)+'). Confira se não é um zero a mais antes de concluir.</div>';
+ var temProntoEsc=estoqueDe(r.nome,"unidade");
+ if(temProntoEsc!=null&&temProntoEsc>0){
+  var usaProntoEsc=Math.min(temProntoEsc,e.desejado),faltaProdEsc=Math.max(0,e.desejado-usaProntoEsc);
+  var receitasFaltaEsc=faltaProdEsc>0?Math.ceil(faltaProdEsc/e.rend-1e-9):0;
+  var sobraEsc=usaProntoEsc+receitasFaltaEsc*e.rend-e.desejado;
+  h+='<div class="linha"><span>📦 Com o pronto do estoque</span><strong>'+fmtNum(usaProntoEsc)+' do pronto'+(receitasFaltaEsc>0?" + produzir "+receitasFaltaEsc+" receita(s)":"")+(sobraEsc>0?" · sobram "+fmtNum(sobraEsc)+" e voltam ao estoque ao concluir":"")+'</strong></div>';
+ }else h+=prontoEstoqueHtml(r.nome,e.desejado);
  if(e.comp.temTrabalho)h+='<div class="linha"><span>Seu ganho de mão de obra</span><strong class="pos">'+moeda(e.comp.trabalho*e.inteiras)+'</strong></div>';
  h+='<div class="linha"><span>Gás e energia (estimativa)</span><strong>'+moeda(e.comp.gasEnergia*e.inteiras)+'</strong></div>';
  if(e.comp.horasTrabalho>0)h+='<div class="linha"><span>Tempo seu de trabalho</span><strong>'+fmtNum(e.comp.horasTrabalho*e.inteiras)+' h</strong></div>';
@@ -918,16 +1066,19 @@ function montarEvento(){
  }
  h+='<div class="campos"><div><label>Nome do evento</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: aniversário da Maria, casamento da Ana"></div>'
   +'<div><label>Data do evento (opcional)</label><input type="date" data-ev="data" value="'+esc(evento.data)+'"></div></div>';
- h+='<div class="botoes"><button type="button" class="secundario pequeno" data-ev-acao="novo">＋ Novo evento</button></div>';
+ h+='<div class="botoes"><button type="button" class="secundario pequeno" data-ev-acao="novo" style="flex:0 1 auto">＋ Novo evento</button></div>';
  evento.itens.forEach(function(item,j){
-  var opts=receitas.map(function(r){return '<option value="'+r.id+'"'+(item.receitaId===r.id?" selected":"")+'>'+esc(r.nome)+'</option>'}).join("");
+  var opts=receitas.map(function(r){
+   var unitOp=custoUnitario(r),precoOp=num(r.precoVenda),rendOp=num(r.rendimento);
+   var estadoOp=unitOp!=null?("rende "+fmtNum(rendOp)+" · custo "+moeda(unitOp)+(precoOp!=null&&precoOp>0?" · vende "+moeda(precoOp):" · sem preço de venda")):"⚠️ falta preencher";
+   return '<option value="'+r.id+'"'+(item.receitaId===r.id?" selected":"")+'>'+esc(nomeExibicao(r))+" — "+estadoOp+'</option>'}).join("");
   h+='<div class="evento-item"><div class="campos"><div><label>Produto (receita salva)</label><select data-ev-item="'+j+'" data-ev-campo="receitaId"><option value="">Escolha a receita...</option>'+opts+'</select></div>'
    +campo("Quantas unidades o cliente quer",item.quantidade,'data-ev-item="'+j+'" data-ev-campo="quantidade"')
-   +'</div><button type="button" class="tirar-x" data-ev-acao="tirar" data-j="'+j+'">Tirar produto</button></div>';
+   +'</div>'+(evento.itens.length>1?'<button type="button" class="tirar-x" data-ev-acao="tirar" data-j="'+j+'">Tirar produto</button>':"")+'</div>';
  });
  h+='<button type="button" class="secundario" data-ev-acao="add">＋ Adicionar outro produto</button>';
  h+='<div class="campos" style="margin-top:10px"><div><label>Preço pra cobrar</label><select data-ev="precoModo">'
-  +'<option value="dela"'+(evento.precoModo==="dela"?" selected":"")+'>Usar o preço de venda dela</option>'
+  +'<option value="dela"'+(evento.precoModo==="dela"?" selected":"")+'>Usar o preço de venda da receita</option>'
   +'<option value="2"'+(evento.precoModo==="2"?" selected":"")+'>Dobro do custo</option>'
   +'<option value="2.5"'+(evento.precoModo==="2.5"?" selected":"")+'>Duas vezes e meia o custo</option>'
   +'<option value="3"'+(evento.precoModo==="3"?" selected":"")+'>Triplo do custo</option></select></div>'
@@ -963,8 +1114,13 @@ function montarEvento(){
     salvarEvento();montarEvento();return;
    }
    if(a==="add")evento.itens.push({receitaId:"",quantidade:""});
-   if(a==="tirar"){evento.itens.splice(+btn.getAttribute("data-j"),1);if(!evento.itens.length)evento.itens=[{receitaId:"",quantidade:""}]}
+   var removidoEv=null;
+   if(a==="tirar"){removidoEv={item:evento.itens[+btn.getAttribute("data-j")],indice:+btn.getAttribute("data-j")};evento.itens.splice(removidoEv.indice,1);if(!evento.itens.length)evento.itens=[{receitaId:"",quantidade:""}]}
    salvarEvento();montarEvento();
+   if(removidoEv&&removidoEv.item)toastBaixa("Tirei o produto do evento.",function(){
+    evento.itens.splice(Math.min(removidoEv.indice,evento.itens.length),0,removidoEv.item);
+    salvarEvento();montarEvento();
+   });
   });
  });
  atualizarEvento();
@@ -995,14 +1151,37 @@ function calcularEvento(){
  var extra=num(evento.extra)||0;
  custoTotal+=extra;
  return {linhas:linhas,mapa:mapa,faltantes:faltantes,avisos:avisos,tot:tot,extra:extra,
-  custoTotal:custoTotal,precoTotal:precoTotal,unidades:unidades,receitasTotal:receitasTotal,
+  custoTotal:custoTotal,precoTotal:precoTotal,unidades:unidades,receitasTotal:receitasTotal,precoSugerido:avisos.some(function(a){return a.indexOf("sem preço de venda")>=0}),
   horasTrab:horasTrab,horasCoz:horasCoz,temTrabalho:temTrabalho,sobra:precoTotal-custoTotal};
 }
+function textoOrcamento(c){
+ return "Orçamento Lissiê"+(evento.nome?" — "+evento.nome:"")+"\n"
+  +(evento.data?"Data do evento: "+evento.data.split("-").reverse().join("/")+"\n":"")
+  +c.linhas.map(function(l){return "• "+nomeExibicao(l.r)+": "+fmtNum(l.qtd)+" "+(l.r.rendUn||"unidades")+" — "+moeda(l.precoUnit*l.qtd)}).join("\n")
+  +"\nTotal: "+moeda(c.precoTotal)+"\nEntrada de 50% pra reservar: "+moeda(c.precoTotal/2)
+  +"\nRestante na entrega/retirada: "+moeda(c.precoTotal/2);
+}
+document.addEventListener("click",function(ev){
+ var btn=ev.target.closest?ev.target.closest("[data-copiar-orcamento]"):null;
+ if(!btn)return;
+ coletarTudo();
+ var c=calcularEvento();if(!c.linhas.length)return;
+ if(c.precoSugerido&&!confirm("Alguma receita está sem preço de venda e o total usa preço sugerido (duas vezes e meia o custo). Copiar mesmo assim?"))return;
+ var txt=textoOrcamento(c);
+ function feito(){btn.textContent="✓ Copiado! É só colar no WhatsApp";}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(feito,function(){prompt("Copie o orçamento:",txt)});
+ else prompt("Copie o orçamento:",txt);
+});
 function atualizarEvento(){
  var el=document.getElementById("evento-resumo");if(!el)return;
  var c=calcularEvento();
- if(!c.linhas.length){el.innerHTML='<div class="faltando" style="margin-top:12px">Escolha uma receita e a quantidade que o orçamento aparece aqui, com lista de compras e preço pra cobrar.</div>'
-  +(c.avisos.length?'<div class="aviso-estimativa">⚠️ '+esc(c.avisos.join(" "))+'</div>':"");return}
+ if(!c.linhas.length){
+  var botoesAbrir=evento.itens.filter(function(it){return it.receitaId}).map(function(it){
+   var rr=receitas.filter(function(y){return y.id===it.receitaId})[0];
+   return rr?'<div class="botoes"><button type="button" class="principal" data-abrir-receita-evento="'+rr.id+'">Abrir e preencher: '+esc(nomeExibicao(rr))+'</button></div>':"";
+  }).join("");
+  el.innerHTML='<div class="faltando" style="margin-top:12px">Escolha uma receita e a quantidade que o orçamento aparece aqui, com lista de compras e preço pra cobrar.</div>'
+   +(c.avisos.length?'<div class="aviso-estimativa">⚠️ '+esc(c.avisos.join(" "))+'</div>':"")+botoesAbrir;return}
  var h='<div class="escala"><h4>📋 Resumo do orçamento'+(evento.nome?" — "+esc(evento.nome):"")+'</h4>';
  if(evento.data){
   var dias=Math.ceil((new Date(evento.data+"T12:00:00")-new Date())/86400000);
@@ -1035,20 +1214,15 @@ function atualizarEvento(){
  h+='<div class="linha"><span>Sobra além da sua mão de obra</span><strong>'+moeda(c.sobra)+'</strong></div>';
  if(c.temTrabalho)h+='<div class="linha"><span>Seu ganho total (mão de obra + sobra)</span><strong>'+moeda(c.tot.trabalho+c.sobra)+'</strong></div>';
  h+='</div>';
+ if(c.precoSugerido)h+='<div class="aviso-forte">⚠️ Preço sugerido: alguma receita está sem preço de venda, então usei duas vezes e meia o custo. Confira antes de enviar pro cliente.</div>';
+ var txtPrevia=textoOrcamento(c);
+ h+='<details class="mais-opcoes"><summary>Ver o texto que vai pro WhatsApp</summary><div class="previa-orcamento">'+esc(txtPrevia)+'</div></details>';
+ h+='<div class="botoes"><button type="button" class="principal" data-copiar-orcamento style="flex:1">📋 Copiar orçamento pra enviar</button></div>';
  h+=conclusaoEventoHtml();
- h+='<div class="botoes"><button type="button" class="principal" id="copiar-orcamento" style="flex:1">📋 Copiar orçamento pra enviar</button></div>';
+ if(!evento.concluidoEm)h+='<p class="dica">Concluir e baixar do estoque é só depois que o cliente fechar.</p>';
+ h+='<div class="barra-evento"><div class="dentro"><div class="valores">Total<strong>'+moeda(c.precoTotal)+'</strong>Entrada '+moeda(c.precoTotal/2)+'</div>'
+  +'<button type="button" class="principal" data-copiar-orcamento>📋 Copiar</button></div></div>';
  el.innerHTML=h;
- var btn=document.getElementById("copiar-orcamento");
- if(btn)btn.addEventListener("click",function(){
-  var txt="Orçamento Lissiê"+(evento.nome?" — "+evento.nome:"")+"\n"
-   +(evento.data?"Data do evento: "+evento.data.split("-").reverse().join("/")+"\n":"")
-   +c.linhas.map(function(l){return "• "+l.r.nome+": "+fmtNum(l.qtd)+" unidades — "+moeda(l.precoUnit*l.qtd)}).join("\n")
-   +"\nTotal: "+moeda(c.precoTotal)+"\nEntrada de 50% pra reservar: "+moeda(c.precoTotal/2)
-   +"\nRestante na entrega/retirada: "+moeda(c.precoTotal/2);
-  function feito(){btn.textContent="✓ Copiado! É só colar no WhatsApp";}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(feito,function(){prompt("Copie o orçamento:",txt)});
-  else prompt("Copie o orçamento:",txt);
- });
 }
 
 /* ===== Estoque: o que ela ja tem x o que o pedido precisa ===== */
@@ -1072,7 +1246,7 @@ function montarEstoque(){
  var prontos=receitas.filter(function(r){return !jaTem[r.nome.trim().toLowerCase()]}).slice(0,Math.max(0,8-sugestoes.length));
  if(sugestoes.length||prontos.length){
   h+='<p class="dica"><strong>Toque pra adicionar o que você já usa:</strong></p><div class="chips">'
-   +sugestoes.map(function(f){return '<button type="button" class="chip" data-est-add="'+esc(f.nome)+'" data-est-un="'+esc(f.unUso||"g")+'">＋ '+esc(f.nome)+'</button>'}).join("")
+   +sugestoes.map(function(f){return '<button type="button" class="chip" data-est-add="'+esc(f.nome)+'" data-est-un="'+esc(f.unCompra||f.unUso||"g")+'">＋ '+esc(f.nome)+'</button>'}).join("")
    +prontos.map(function(r){return '<button type="button" class="chip" data-est-add="'+esc(r.nome)+'" data-est-un="un">＋ '+esc(r.nome)+' (pronto)</button>'}).join("")
    +'</div>';
  }
@@ -1102,7 +1276,7 @@ function montarEstoque(){
   });
   inp.addEventListener("change",function(){
    estoque[+inp.getAttribute("data-est")][inp.getAttribute("data-est-campo")]=inp.value;
-   salvarEstoque();receitas.forEach(function(_,k){atualizar(k)});atualizarEvento();
+   salvarEstoque();atualizarDepois();
   });
  });
  el.querySelectorAll("[data-est-editar]").forEach(function(b){
@@ -1170,14 +1344,16 @@ function planoBaixa(linhas){
    mapa[kp].total+=usaPronto;
   }
   if(inteiras>0)coletarIngredientes(l.r,inteiras,mapa,faltantes);
-  detalhes.push({nome:l.r.nome,qtd:l.qtd,usaPronto:usaPronto,faltaProduzir:faltaProduzir,inteiras:inteiras});
+  var sobraProd=Math.max(0,usaPronto+inteiras*(rend||0)-l.qtd);
+  detalhes.push({nome:l.r.nome,qtd:l.qtd,usaPronto:usaPronto,faltaProduzir:faltaProduzir,inteiras:inteiras,sobra:sobraProd});
  });
  var itens=Object.keys(mapa).map(function(k){
   var x=mapa[k],tem=estoqueDe(x.nome,x.dim);
   var baixa=tem==null?0:Math.min(tem,x.total);
   return {nome:x.nome,dim:x.dim,pronto:!!x.pronto,necessario:x.total,tem:tem,baixa:baixa,faltou:Math.max(0,x.total-baixa)};
  }).sort(function(a,b){return (b.pronto-a.pronto)||a.nome.localeCompare(b.nome)});
- return {itens:itens,faltantes:faltantes,detalhes:detalhes};
+ var sobras=detalhes.filter(function(d){return d.sobra>0}).map(function(d){return {nome:d.nome,qtd:d.sobra}});
+ return {itens:itens,faltantes:faltantes,detalhes:detalhes,sobras:sobras};
 }
 function aplicarBaixa(plano){
  var movimentos=[];
@@ -1186,7 +1362,7 @@ function aplicarBaixa(plano){
   if(restante<=0.0001)return;
   estoque.forEach(function(e){
    if(restante<=0.0001)return;
-   if((e.nome||"").trim().toLowerCase()!==x.nome.trim().toLowerCase())return;
+   if(chaveNome(e.nome)!==chaveNome(x.nome))return;
    if(DIM[e.un]!==x.dim)return;
    var q=num(e.qtd);if(q==null||q<=0)return;
    var temBase=q*FATOR[e.un],tira=Math.min(temBase,restante);
@@ -1195,6 +1371,18 @@ function aplicarBaixa(plano){
    movimentos.push({estoqueId:e.id,nome:e.nome,un:e.un,base:tira});
    restante-=tira;
   });
+ });
+ (plano.sobras||[]).forEach(function(sb){
+  var existente=estoque.filter(function(e){return chaveNome(e.nome)===chaveNome(sb.nome)&&DIM[e.un]==="unidade"})[0];
+  if(existente){
+   if(!existente.id)existente.id=id();
+   existente.qtd=Math.round(((num(existente.qtd)||0)+sb.qtd)*1000000)/1000000;
+   movimentos.push({estoqueId:existente.id,nome:existente.nome,un:existente.un,base:-sb.qtd});
+  }else{
+   var novo={id:id(),nome:sb.nome,qtd:sb.qtd,un:"un"};
+   estoque.push(novo);
+   movimentos.push({estoqueId:novo.id,nome:novo.nome,un:"un",base:-sb.qtd});
+  }
  });
  salvarEstoque();
  return movimentos;
@@ -1218,14 +1406,22 @@ function refrescarTudo(){
  atualizarEvento();montarDashboard();
 }
 function toastBaixa(texto,aoDesfazer){
- var t=document.getElementById("toast");
+ var t=document.getElementById("toast"),btn=document.getElementById("toast-desfazer");
  document.getElementById("toast-txt").textContent=texto;
+ btn.style.display=aoDesfazer?"":"none";
  t.classList.add("visivel");
  clearTimeout(desfazerTimer);
  desfazerTimer=setTimeout(function(){t.classList.remove("visivel")},9000);
- document.getElementById("toast-desfazer").onclick=function(){
-  t.classList.remove("visivel");aoDesfazer();
+ btn.onclick=function(){
+  t.classList.remove("visivel");if(aoDesfazer)aoDesfazer();
  };
+}
+function faltasDoPlano(plano){
+ var lista=plano.itens.filter(function(x){return x.faltou>0.0001}).map(function(x){
+  return x.nome+" faltou "+fmtQtd(x.faltou,x.dim)+(x.tem==null?" (não cadastrado)":"");
+ });
+ (plano.faltantes||[]).forEach(function(f){lista.push(f+" sem quantidade preenchida")});
+ return lista;
 }
 var conferenciaAtual=null;
 function abrirConferencia(titulo,plano,aoConfirmar){
@@ -1244,6 +1440,7 @@ function abrirConferencia(titulo,plano,aoConfirmar){
      return '<li><span>'+(x.pronto?"🧁 ":"")+esc(x.nome)+(x.pronto?" (pronto)":"")+extra+'</span><strong>− '+fmtQtd(x.baixa,x.dim)+'</strong></li>';
     }).join("")+'</ul>';
  }else h+='<div class="aviso-estimativa">Nada pra baixar: nenhum item deste pedido está no estoque.</div>';
+ if(plano.sobras&&plano.sobras.length)h+='<div class="ok-box">🧁 Sobra produzida volta pro estoque: '+esc(plano.sobras.map(function(sb){return sb.nome+" +"+fmtNum(sb.qtd)}).join(", "))+'.</div>';
  if(plano.faltantes.length)h+='<div class="aviso-estimativa">⚠️ Sem quantidade preenchida, não entra na baixa: '+esc(plano.faltantes.join(", "))+'.</div>';
  h+='<p class="dica">O estoque nunca fica negativo. Se concluir sem querer, dá pra desfazer a baixa.</p>';
  document.getElementById("conferencia-corpo").innerHTML=h;
@@ -1263,12 +1460,12 @@ document.getElementById("conferencia-confirmar").addEventListener("click",functi
 });
 function conclusaoReceitaHtml(r,i,e){
  var baixa=(r.baixasPedido||[]).filter(function(b){return b.desejado===e.desejado})[0];
- if(baixa)return '<div class="concluido-box">✓ <strong>Pedido de '+fmtNum(e.desejado)+' concluído</strong> em '+fmtDataHora(baixa.em)+' — estoque já baixado.'
+ if(baixa)return '<div class="concluido-box">✓ <strong>Pedido de '+fmtNum(e.desejado)+' concluído</strong> em '+fmtDataHora(baixa.em)+(baixa.faltas&&baixa.faltas.length?' — <strong>com falta:</strong> '+esc(baixa.faltas.join("; ")):" — estoque já baixado.")
   +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-receita="'+i+'">↩ Desfazer a baixa</button></div></div>';
  return '<div class="botoes"><button type="button" class="secundario" data-concluir-receita="'+i+'" style="flex:1">✓ Concluir pedido e baixar do estoque</button></div>';
 }
 function conclusaoEventoHtml(){
- if(evento.concluidoEm)return '<div class="concluido-box">✓ <strong>Pedido concluído</strong> em '+fmtDataHora(evento.concluidoEm)+' — estoque já baixado.'
+ if(evento.concluidoEm)return '<div class="concluido-box">✓ <strong>Pedido concluído</strong> em '+fmtDataHora(evento.concluidoEm)+(evento.baixa&&evento.baixa.faltas&&evento.baixa.faltas.length?' — <strong>com falta:</strong> '+esc(evento.baixa.faltas.join("; ")):" — estoque já baixado.")
   +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-evento>↩ Desfazer a baixa</button></div></div>';
  return '<div class="botoes"><button type="button" class="secundario" data-concluir-evento style="flex:1">✓ Concluir pedido e baixar do estoque</button></div>';
 }
@@ -1281,11 +1478,12 @@ document.addEventListener("click",function(ev){
   var desejado=num(r.quantidadeDesejada);if(!r||desejado==null||desejado<=0)return;
   var plano=planoBaixa([{r:r,qtd:desejado}]);
   abrirConferencia("Pedido: "+fmtNum(desejado)+" × "+r.nome+". Confira o que sai do estoque:",plano,function(pl){
-   var baixa={em:new Date().toISOString(),desejado:desejado,movimentos:aplicarBaixa(pl)};
+   var faltasBaixa=faltasDoPlano(pl);
+   var baixa={em:new Date().toISOString(),desejado:desejado,movimentos:aplicarBaixa(pl),faltas:faltasBaixa};
    if(!Array.isArray(r.baixasPedido))r.baixasPedido=[];
    r.baixasPedido.unshift(baixa);
    salvar();refrescarTudo();
-   toastBaixa("✓ Pedido concluído e estoque atualizado.",function(){
+   toastBaixa(faltasBaixa.length?"✓ Pedido concluído com falta — veja o que faltou na tela.":"✓ Pedido concluído e estoque atualizado.",function(){
     desfazerBaixa(baixa);
     r.baixasPedido=r.baixasPedido.filter(function(b){return b!==baixa});
     salvar();refrescarTudo();
@@ -1300,16 +1498,17 @@ document.addEventListener("click",function(ev){
   desfazerBaixa(baixa2);
   r2.baixasPedido=r2.baixasPedido.filter(function(b){return b!==baixa2});
   salvar();refrescarTudo();
-  toastBaixa("Baixa desfeita — o estoque voltou como estava.",function(){});
+  toastBaixa("Baixa desfeita — o estoque voltou como estava.",null);
  }
  if(btn.hasAttribute("data-concluir-evento")){
   var c=calcularEvento();if(!c.linhas.length)return;
   var planoEv=planoBaixa(c.linhas.map(function(l){return {r:l.r,qtd:l.qtd}}));
   abrirConferencia("Evento"+(evento.nome?" \""+evento.nome+"\"":"")+". Confira o que sai do estoque:",planoEv,function(pl){
-   evento.baixa={em:new Date().toISOString(),movimentos:aplicarBaixa(pl)};
+   var faltasEv=faltasDoPlano(pl);
+   evento.baixa={em:new Date().toISOString(),movimentos:aplicarBaixa(pl),faltas:faltasEv};
    evento.concluidoEm=evento.baixa.em;
    salvarEvento();montarEvento();refrescarTudo();
-   toastBaixa("✓ Pedido concluído e estoque atualizado.",function(){
+   toastBaixa(faltasEv.length?"✓ Pedido concluído com falta — veja o que faltou na tela.":"✓ Pedido concluído e estoque atualizado.",function(){
     desfazerBaixa(evento.baixa);evento.baixa=null;evento.concluidoEm="";
     salvarEvento();montarEvento();refrescarTudo();
    });
@@ -1319,7 +1518,7 @@ document.addEventListener("click",function(ev){
   if(!evento.baixa&&!evento.concluidoEm)return;
   desfazerBaixa(evento.baixa);evento.baixa=null;evento.concluidoEm="";
   salvarEvento();montarEvento();refrescarTudo();
-  toastBaixa("Baixa desfeita — o estoque voltou como estava.",function(){});
+  toastBaixa("Baixa desfeita — o estoque voltou como estava.",null);
  }
 });
 
@@ -1331,9 +1530,10 @@ function montarDashboard(){
  var custoMedio=media(comUnit.map(function(x){return x.unit}));
  var margemMedia=media(comPreco.map(function(x){return (x.preco-x.unit)/x.preco*100}));
  var markupMedio=media(comPreco.map(function(x){return x.preco/x.unit}));
+ var comecadas=receitas.filter(function(r){return custoReceita(r)!=null||num(r.rendimento)!=null||r.ingredientes.some(function(x){return num(x.usado)!=null||num(x.precoCompra)!=null})}).length;
  var h='<h2>📊 Indicadores</h2><p class="sub">Das suas receitas salvas, neste aparelho.</p>';
  h+='<div class="kpis">'
-  +'<div class="kpi"><span>Receitas com custo calculado</span><strong>'+comUnit.length+'<span style="font-size:18px"> / '+receitas.length+'</span></strong><small>'+(comUnit.length?'Continue preenchendo pra ver o resto.':'Preencha uso, preço e rendimento numa receita pra começar.')+'</small></div>'
+  +'<div class="kpi"><span>Receitas com custo calculado</span><strong>'+comUnit.length+'<span style="font-size:18px"> / '+comecadas+' começadas</span></strong><small>'+(comUnit.length?'Continue preenchendo pra ver o resto.':'Preencha uso, preço e rendimento numa receita pra começar.')+'</small></div>'
   +'<div class="kpi"><span>Custo médio por unidade</span><strong>'+(custoMedio!=null?moeda(custoMedio):'—')+'</strong><small>'+(custoMedio!=null?'Média simples das receitas calculadas (unidades diferentes).':'Aparece quando uma receita tiver custo e rendimento.')+'</small></div>'
   +'<div class="kpi"><span>Margem média no seu preço</span><strong>'+(margemMedia!=null?margemMedia.toFixed(0)+'%':'—')+'</strong><small>'+(margemMedia!=null?'Preço médio de '+markupMedio.toFixed(1).replace(".",",")+'× o custo, em '+comPreco.length+' receita(s) com preço.':'Preencha o preço de venda das receitas pra ver.')+'</small></div>'
   +'<div class="kpi'+(abaixo.length?' alerta':'')+'"><span>⚠️ Abaixo do dobro do custo</span><strong>'+abaixo.length+'</strong><small>'+(comPreco.length?(abaixo.length?'Preço apertado — vale rever: '+abaixo.map(function(x){return esc(x.r.nome)}).join(", ")+'.':'Nenhuma receita com preço está apertada. 🎉'):'Sem preço de venda preenchido ainda.')+'</small></div>'
@@ -1346,8 +1546,9 @@ function montarDashboard(){
  h+='<div class="bloco"><h3>Pra onde vai o custo</h3>';
  if(soma>0){
   h+='<div class="barra-empilhada" role="img" aria-label="Distribuição do custo: '+cats.map(function(c){return c[1]+' '+(tot[c[0]]/soma*100).toFixed(0)+'%'}).join(", ")+'">'
-   +cats.map(function(c){return '<div style="width:'+(tot[c[0]]/soma*100)+'%;background:'+c[2]+'"></div>'}).join("")+'</div>'
-   +'<ul class="legenda">'+cats.map(function(c){return '<li><span><span class="ponto" style="background:'+c[2]+'"></span>'+c[1]+'</span><strong>'+(tot[c[0]]/soma*100).toFixed(0)+'% · '+moeda(tot[c[0]])+'</strong></li>'}).join("")+'</ul>'
+   +cats.filter(function(c){return tot[c[0]]>0}).map(function(c){return '<div style="width:'+(tot[c[0]]/soma*100)+'%;background:'+c[2]+'"></div>'}).join("")+'</div>'
+   +'<ul class="legenda">'+cats.filter(function(c){return tot[c[0]]>0}).map(function(c){return '<li><span><span class="ponto" style="background:'+c[2]+'"></span>'+c[1]+'</span><strong>'+(tot[c[0]]/soma*100).toFixed(1).replace(".",",")+'% · '+moeda(tot[c[0]])+'</strong></li>'}).join("")+'</ul>'
+   +'<p class="dica">Soma das receitas como estão salvas (tamanhos diferentes).</p>'
    +'';
  }else h+='<div class="faltando">Preencha os ingredientes de uma receita que a divisão do custo aparece aqui.</div>';
  h+='</div>';
