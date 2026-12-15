@@ -60,3 +60,13 @@ Responsável: Analista de Custos.
   (comprar/produzir) e quanto falta produzir do produto pronto. Nada
   inventado: só entra o que ela cadastrar. Salvo no aparelho e vai junto
   no exportar/importar.
+- **Concluir pedido com baixa no estoque (15/12):** em cada orçamento
+  (evento nomeado e receita escalada "quero produzir X") há o botão
+  "Concluir pedido e baixar do estoque", com tela de conferência
+  mostrando o que sai do estoque — produto pronto cobre primeiro e o
+  restante baixa os ingredientes das receitas necessárias pra produzir.
+  Nunca baixa abaixo de zero: o que falta ou não está cadastrado vira
+  aviso na conferência. Pedido fica marcado como concluído com data,
+  com "Desfazer a baixa" pra restaurar o estoque. Estoque atualizado
+  reflete na aba Estoque e nas listas de falta; tudo salvo no aparelho
+  e incluído no exportar/importar.

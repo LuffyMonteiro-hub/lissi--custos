@@ -181,6 +181,14 @@ body[data-tela="editar"] main{padding-bottom:110px}
 .falta-box strong{color:var(--vermelho)}
 .ok-box{background:#E4F2E8;border:1px solid #B9DCC4;border-radius:10px;padding:10px 12px;margin-top:10px}
 @media(max-width:560px){.estoque-item{grid-template-columns:1fr 1fr}}
+/* Conferencia de baixa de estoque ao concluir pedido */
+#conferencia{position:fixed;inset:0;z-index:30;background:rgba(46,31,20,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#conferencia[hidden]{display:none!important}
+.conferencia-caixa{background:var(--branco);border:2px solid var(--dourado);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.3)}
+.conferencia-caixa h3{margin:0 0 6px;color:var(--vinho);font-size:21px}
+.conferencia-caixa .compra li{align-items:flex-start}
+.conferencia-caixa .compra small{display:block;font-size:14px}
+.concluido-box{background:#E4F2E8;border:1px solid #B9DCC4;border-radius:10px;padding:10px 12px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -211,6 +219,7 @@ body[data-tela="editar"] main{padding-bottom:110px}
 <section class="como" id="eventos" hidden><div id="evento"></div></section>
 <section class="como" id="estoque" hidden><div id="estoque-conteudo"></div></section>
 <section class="como" id="indicadores" hidden><div id="dashboard"></div></section>
+<div id="conferencia" hidden><div class="conferencia-caixa" role="dialog" aria-modal="true" aria-labelledby="conferencia-titulo"><h3 id="conferencia-titulo">Conferir baixa do estoque</h3><div id="conferencia-corpo"></div><div class="botoes"><button type="button" class="secundario" id="conferencia-cancelar">Cancelar</button><button type="button" class="principal" id="conferencia-confirmar" style="flex:1">✓ Confirmar e concluir</button></div></div></div>
 <div id="toast" role="status"><span id="toast-txt"></span><button type="button" id="toast-desfazer">Desfazer</button></div>
 <footer>Os números ficam salvos só neste aparelho. Nada é enviado pra internet.<br>Método: ingrediente proporcional + sub-receita + mão de obra + operacional, dividido pelo rendimento.</footer>
 </main>
@@ -310,13 +319,14 @@ var CHAVE="lissie-receitas-v2", CHAVE_ANTIGA="lissie-custos-v1";
 var seq=Date.now();
 function id(){return "r"+(++seq)+Math.floor(Math.random()*999)}
 function ing(nome){return{nome:nome||"",usado:"",unUso:"g",precoCompra:"",qtdCompra:"",unCompra:"kg"}}
-function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
+function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",baixasPedido:[],ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
 function normalizarReceita(r){
  if(!r||typeof r!=="object")return receita("Nova receita");
  var base=receita(r.nome||"Nova receita");
  Object.keys(base).forEach(function(k){if(r[k]==null)r[k]=base[k]});
  if(!Array.isArray(r.ingredientes)||!r.ingredientes.length)r.ingredientes=[ing()];
  if(!Array.isArray(r.subreceitas))r.subreceitas=[];
+ if(!Array.isArray(r.baixasPedido))r.baixasPedido=[];
  if(r.gasEnergiaHora==="")r.gasEnergiaHora="2,50";
  return r;
 }
@@ -503,7 +513,7 @@ function atualizar(i){
    h+='<div class="linha" style="margin-top:8px"><span>No seu preço de '+moeda(preco)+' sobra, além da sua mão de obra já contada</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'%)</span></div>';
   }
  }
- h+=escalaHtml(r);
+ h+=escalaHtml(r,i);
  el.innerHTML=h;
 }
 function ligar(){
@@ -585,7 +595,7 @@ function ligar(){
      }
      montarEvento();irPara("eventos");return;
     }
-    if(a==="duplicar"){var copia=JSON.parse(JSON.stringify(receitas[i]));copia.id=id();copia.nome+=" (cópia)";receitas.splice(i+1,0,copia);salvar();montar();abrirReceita(copia.id,1);return}
+    if(a==="duplicar"){var copia=JSON.parse(JSON.stringify(receitas[i]));copia.id=id();copia.nome+=" (cópia)";copia.baixasPedido=[];receitas.splice(i+1,0,copia);salvar();montar();abrirReceita(copia.id,1);return}
     if(a==="excluir"){var fora=receitas.splice(i,1)[0];receitaAtualId=null;telaAtual="lista";salvar();montar();mostrarDesfazer(fora,i);return}
     salvar();montar();
    });
@@ -626,7 +636,7 @@ arquivo.addEventListener("change",function(){
  leitor.onload=function(){
   try{
    var d=JSON.parse(leitor.result);
-   if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(Array.isArray(d.eventos)&&d.eventos.length){eventos=d.eventos.map(normalizarEvento);evento=eventos[0];salvarEvento()}else if(d.evento&&Array.isArray(d.evento.itens)){evento=normalizarEvento(d.evento);salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}if(Array.isArray(d.estoque)){estoque=d.estoque.filter(function(e){return e&&e.nome});salvarEstoque()}}
+   if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(Array.isArray(d.eventos)&&d.eventos.length){eventos=d.eventos.map(normalizarEvento);evento=eventos[0];salvarEvento()}else if(d.evento&&Array.isArray(d.evento.itens)){evento=normalizarEvento(d.evento);salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}if(Array.isArray(d.estoque)){estoque=d.estoque.filter(function(e){return e&&e.nome}).map(function(e){if(!e.id)e.id=id();return e});salvarEstoque()}}
    else if(d&&Array.isArray(d.produtos)){
     /* Arquivo da versão anterior: produtos preenchidos viram receitas. */
     d.produtos.forEach(function(p){
@@ -769,7 +779,7 @@ function escalaReceita(r,desejado){
  return {desejado:desejado,rend:rend,exatas:exatas,inteiras:inteiras,produz:produz,sobra:produz-desejado,
   custoTotal:total*inteiras,comp:comp};
 }
-function escalaHtml(r){
+function escalaHtml(r,i){
  var desejado=num(r.quantidadeDesejada);
  if(desejado==null||desejado<=0)return "";
  var e=escalaReceita(r,desejado);
@@ -783,18 +793,21 @@ function escalaHtml(r){
  if(e.comp.temTrabalho)h+='<div class="linha"><span>Seu ganho de mão de obra</span><strong class="pos">'+moeda(e.comp.trabalho*e.inteiras)+'</strong></div>';
  h+='<div class="linha"><span>Gás e energia (estimativa)</span><strong>'+moeda(e.comp.gasEnergia*e.inteiras)+'</strong></div>';
  if(e.comp.horasTrabalho>0)h+='<div class="linha"><span>Tempo seu de trabalho</span><strong>'+fmtNum(e.comp.horasTrabalho*e.inteiras)+' h</strong></div>';
- h+='<p class="dica" style="margin-top:8px"><strong>Lista de compras (ingredientes no total):</strong></p>'+listaCompraHtml(mapa,faltantes)+'</div>';
+ h+='<p class="dica" style="margin-top:8px"><strong>Lista de compras (ingredientes no total):</strong></p>'+listaCompraHtml(mapa,faltantes);
+ h+=conclusaoReceitaHtml(r,i,e);
+ h+='</div>';
  return h;
 }
 function media(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
 
 /* ===== Orcamento de eventos grandes ===== */
 var CHAVE_EVENTO="lissie-evento-v1", CHAVE_EVENTOS="lissie-eventos-v1";
-function novoEvento(){return {id:id(),nome:"",data:"",precoModo:"dela",extra:"",itens:[{receitaId:"",quantidade:""}],atualizadoEm:Date.now()}}
+function novoEvento(){return {id:id(),nome:"",data:"",precoModo:"dela",extra:"",itens:[{receitaId:"",quantidade:""}],concluidoEm:"",baixa:null,atualizadoEm:Date.now()}}
 function normalizarEvento(e){
  e=e&&typeof e==="object"?e:{};
  return {id:e.id||id(),nome:e.nome||"",data:e.data||"",precoModo:e.precoModo||"dela",extra:e.extra==null?"":e.extra,
   itens:(Array.isArray(e.itens)&&e.itens.length?e.itens:[{receitaId:"",quantidade:""}]).map(function(i){return {receitaId:(i&&i.receitaId)||"",quantidade:(i&&i.quantidade)==null?"":i.quantidade}}),
+  concluidoEm:e.concluidoEm||"",baixa:(e.baixa&&typeof e.baixa==="object")?e.baixa:null,
   atualizadoEm:e.atualizadoEm||0};
 }
 var eventos=[], evento=novoEvento();
@@ -819,7 +832,7 @@ function montarEvento(){
  var salvos=eventos.filter(eventoTemConteudo);
  if(salvos.length){
   h+='<p class="dica"><strong>📂 Eventos salvos</strong> — toque pra abrir:</p><div class="eventos-salvos">'
-   +salvos.map(function(e){return '<button type="button" class="secundario'+(e.id===evento.id?" atual":"")+'" data-ev-abrir="'+e.id+'">'+esc(e.nome||"Evento sem nome")+(e.data?" · "+e.data.split("-").reverse().join("/"):"")+'</button>'}).join("")
+   +salvos.map(function(e){return '<button type="button" class="secundario'+(e.id===evento.id?" atual":"")+'" data-ev-abrir="'+e.id+'">'+esc(e.nome||"Evento sem nome")+(e.data?" · "+e.data.split("-").reverse().join("/"):"")+(e.concluidoEm?" ✓ concluído":"")+'</button>'}).join("")
    +'</div>';
  }
  h+='<div class="campos"><div><label>Nome do evento</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: aniversário da Maria, casamento da Ana"></div>'
@@ -940,7 +953,8 @@ function atualizarEvento(){
  h+='<div class="linha"><span>Sobra além da sua mão de obra</span><strong>'+moeda(c.sobra)+'</strong></div>';
  if(c.temTrabalho)h+='<div class="linha"><span>Seu ganho total (mão de obra + sobra)</span><strong>'+moeda(c.tot.trabalho+c.sobra)+'</strong></div>';
  h+='</div>';
- h+='<div class="botoes"><button type="button" class="principal" id="copiar-orcamento">📋 Copiar orçamento pra enviar</button></div>';
+ h+=conclusaoEventoHtml();
+ h+='<div class="botoes"><button type="button" class="secundario" id="copiar-orcamento" style="flex:1">📋 Copiar orçamento pra enviar</button></div>';
  el.innerHTML=h;
  var btn=document.getElementById("copiar-orcamento");
  if(btn)btn.addEventListener("click",function(){
@@ -958,12 +972,12 @@ function atualizarEvento(){
 /* ===== Estoque: o que ela ja tem x o que o pedido precisa ===== */
 var CHAVE_ESTOQUE="lissie-estoque-v1", estoque=[];
 try{var estSalvo=JSON.parse(localStorage.getItem(CHAVE_ESTOQUE)||"null");
- if(Array.isArray(estSalvo))estoque=estSalvo.filter(function(e){return e&&e.nome}).map(function(e){return {nome:e.nome,qtd:e.qtd==null?"":e.qtd,un:e.un||"un"}});
+ if(Array.isArray(estSalvo))estoque=estSalvo.filter(function(e){return e&&e.nome}).map(function(e){return {id:e.id||id(),nome:e.nome,qtd:e.qtd==null?"":e.qtd,un:e.un||"un"}});
 }catch(e){}
 function salvarEstoque(){try{localStorage.setItem(CHAVE_ESTOQUE,JSON.stringify(estoque))}catch(e){}}
 function montarEstoque(){
  var el=document.getElementById("estoque-conteudo");if(!el)return;
- var h='<h2>📦 Estoque da Lissiê</h2><p class="sub">Cadastre o que você <strong>já tem</strong> — ingredientes e produtos prontos. Ao montar uma receita grande ou um evento, eu comparo com o necessário e mostro a <strong>lista de falta</strong>. Só entra o que você colocar aqui, nada inventado.</p>';
+ var h='<h2>📦 Estoque da Lissiê</h2><p class="sub">Cadastre o que você <strong>já tem</strong> — ingredientes e produtos prontos. Ao montar uma receita grande ou um evento, eu comparo com o necessário, mostro a <strong>lista de falta</strong> e, ao <strong>concluir um pedido</strong>, dou baixa aqui do que foi usado. Só entra o que você colocar aqui, nada inventado.</p>';
  var jaTem={};estoque.forEach(function(e){jaTem[e.nome.trim().toLowerCase()]=1});
  var sugestoes=favoritos().filter(function(f){return !jaTem[f.nome.toLowerCase()]});
  var prontos=receitas.filter(function(r){return !jaTem[r.nome.trim().toLowerCase()]}).slice(0,6);
@@ -993,7 +1007,7 @@ function montarEstoque(){
  });
  el.querySelectorAll("[data-est-add]").forEach(function(b){
   b.addEventListener("click",function(){
-   estoque.unshift({nome:b.getAttribute("data-est-add"),qtd:"",un:b.getAttribute("data-est-un")||"un"});
+   estoque.unshift({id:id(),nome:b.getAttribute("data-est-add"),qtd:"",un:b.getAttribute("data-est-un")||"un"});
    salvarEstoque();montarEstoque();
    var q=document.querySelector('[data-est="0"][data-est-campo="qtd"]');if(q)q.focus();
   });
@@ -1006,10 +1020,185 @@ function montarEstoque(){
  });
  var novo=el.querySelector("[data-est-novo]");
  if(novo)novo.addEventListener("click",function(){
-  estoque.push({nome:"",qtd:"",un:"un"});salvarEstoque();montarEstoque();
+  estoque.push({id:id(),nome:"",qtd:"",un:"un"});salvarEstoque();montarEstoque();
   var n=document.querySelector('[data-est="'+(estoque.length-1)+'"][data-est-campo="nome"]');if(n)n.focus();
  });
 }
+
+/* ===== Concluir pedido: baixa no estoque do que foi usado =====
+   Produto pronto em estoque cobre primeiro; o restante e produzido e
+   baixa os ingredientes das receitas necessarias pra esse restante.
+   Nunca baixa abaixo de zero: o que nao tem vira aviso de falta. */
+function fmtDataHora(iso){
+ var d=new Date(iso);if(isNaN(d))return "";
+ return d.toLocaleDateString("pt-BR")+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+}
+function planoBaixa(linhas){
+ var mapa={},faltantes=[],detalhes=[];
+ linhas.forEach(function(l){
+  var rend=num(l.r.rendimento);
+  var temPronto=estoqueDe(l.r.nome,"unidade")||0;
+  var usaPronto=Math.min(temPronto,l.qtd);
+  var faltaProduzir=Math.max(0,l.qtd-usaPronto);
+  var inteiras=(faltaProduzir>0&&rend!=null&&rend>0)?Math.ceil(faltaProduzir/rend-1e-9):0;
+  if(usaPronto>0){
+   var kp=l.r.nome.trim().toLowerCase()+"|unidade";
+   if(!mapa[kp])mapa[kp]={nome:l.r.nome,dim:"unidade",total:0,pronto:true};
+   mapa[kp].total+=usaPronto;
+  }
+  if(inteiras>0)coletarIngredientes(l.r,inteiras,mapa,faltantes);
+  detalhes.push({nome:l.r.nome,qtd:l.qtd,usaPronto:usaPronto,faltaProduzir:faltaProduzir,inteiras:inteiras});
+ });
+ var itens=Object.keys(mapa).map(function(k){
+  var x=mapa[k],tem=estoqueDe(x.nome,x.dim);
+  var baixa=tem==null?0:Math.min(tem,x.total);
+  return {nome:x.nome,dim:x.dim,pronto:!!x.pronto,necessario:x.total,tem:tem,baixa:baixa,faltou:Math.max(0,x.total-baixa)};
+ }).sort(function(a,b){return (b.pronto-a.pronto)||a.nome.localeCompare(b.nome)});
+ return {itens:itens,faltantes:faltantes,detalhes:detalhes};
+}
+function aplicarBaixa(plano){
+ var movimentos=[];
+ plano.itens.forEach(function(x){
+  var restante=x.baixa;
+  if(restante<=0.0001)return;
+  estoque.forEach(function(e){
+   if(restante<=0.0001)return;
+   if((e.nome||"").trim().toLowerCase()!==x.nome.trim().toLowerCase())return;
+   if(DIM[e.un]!==x.dim)return;
+   var q=num(e.qtd);if(q==null||q<=0)return;
+   var temBase=q*FATOR[e.un],tira=Math.min(temBase,restante);
+   e.qtd=Math.round(((temBase-tira)/FATOR[e.un])*1000000)/1000000;
+   if(!e.id)e.id=id();
+   movimentos.push({estoqueId:e.id,nome:e.nome,un:e.un,base:tira});
+   restante-=tira;
+  });
+ });
+ salvarEstoque();
+ return movimentos;
+}
+function desfazerBaixa(baixa){
+ if(!baixa||!Array.isArray(baixa.movimentos))return;
+ baixa.movimentos.forEach(function(m){
+  var e=estoque.filter(function(y){return y.id===m.estoqueId})[0];
+  if(e&&DIM[e.un]===DIM[m.un]){
+   var q=num(e.qtd)||0;
+   e.qtd=Math.round((q+m.base/FATOR[e.un])*1000000)/1000000;
+  }else{
+   estoque.push({id:m.estoqueId||id(),nome:m.nome,qtd:Math.round((m.base/FATOR[m.un])*1000000)/1000000,un:m.un});
+  }
+ });
+ salvarEstoque();
+}
+function refrescarTudo(){
+ montarEstoque();
+ receitas.forEach(function(_,k){atualizar(k)});
+ atualizarEvento();montarDashboard();
+}
+function toastBaixa(texto,aoDesfazer){
+ var t=document.getElementById("toast");
+ document.getElementById("toast-txt").textContent=texto;
+ t.classList.add("visivel");
+ clearTimeout(desfazerTimer);
+ desfazerTimer=setTimeout(function(){t.classList.remove("visivel")},9000);
+ document.getElementById("toast-desfazer").onclick=function(){
+  t.classList.remove("visivel");aoDesfazer();
+ };
+}
+var conferenciaAtual=null;
+function abrirConferencia(titulo,plano,aoConfirmar){
+ conferenciaAtual={plano:plano,aoConfirmar:aoConfirmar};
+ var h='<p class="sub">'+esc(titulo)+'</p>';
+ h+=plano.detalhes.map(function(d){
+  return '<div class="linha" style="display:flex;justify-content:space-between;gap:12px"><span>'+esc(d.nome)+' × '+fmtNum(d.qtd)+'</span><strong>'+(d.usaPronto>0?fmtNum(d.usaPronto)+" do pronto":"")+(d.usaPronto>0&&d.inteiras>0?" + ":"")+(d.inteiras>0?"produzir "+d.inteiras+" receita(s)":"")+'</strong></div>';
+ }).join("");
+ if(plano.itens.length){
+  h+='<p class="dica" style="margin-top:10px"><strong>Vai sair do estoque:</strong></p><ul class="compra">'
+   +plano.itens.map(function(x){
+     var extra;
+     if(x.tem==null)extra='<small class="neg">⚠️ não cadastrado no estoque — nada será baixado, faltou '+fmtQtd(x.faltou,x.dim)+'</small>';
+     else if(x.faltou>0.0001)extra='<small>você tem '+fmtQtd(x.tem,x.dim)+' · baixa tudo e <strong class="neg">faltou '+fmtQtd(x.faltou,x.dim)+'</strong></small>';
+     else extra='<small>você tem '+fmtQtd(x.tem,x.dim)+' · depois ficam '+fmtQtd(x.tem-x.baixa,x.dim)+'</small>';
+     return '<li><span>'+(x.pronto?"🧁 ":"")+esc(x.nome)+(x.pronto?" (pronto)":"")+extra+'</span><strong>− '+fmtQtd(x.baixa,x.dim)+'</strong></li>';
+    }).join("")+'</ul>';
+ }else h+='<div class="aviso-estimativa">Nada pra baixar: nenhum item deste pedido está no estoque.</div>';
+ if(plano.faltantes.length)h+='<div class="aviso-estimativa">⚠️ Sem quantidade preenchida, não entra na baixa: '+esc(plano.faltantes.join(", "))+'.</div>';
+ h+='<p class="dica">O estoque nunca fica negativo. Se concluir sem querer, dá pra desfazer a baixa.</p>';
+ document.getElementById("conferencia-corpo").innerHTML=h;
+ document.getElementById("conferencia").hidden=false;
+ document.getElementById("conferencia-confirmar").focus();
+}
+function fecharConferencia(){document.getElementById("conferencia").hidden=true;conferenciaAtual=null}
+document.getElementById("conferencia-cancelar").addEventListener("click",fecharConferencia);
+document.getElementById("conferencia").addEventListener("click",function(ev){if(ev.target===this)fecharConferencia()});
+document.addEventListener("keydown",function(ev){
+ if(ev.key==="Escape"&&!document.getElementById("conferencia").hidden)fecharConferencia();
+});
+document.getElementById("conferencia-confirmar").addEventListener("click",function(){
+ if(!conferenciaAtual)return;
+ var c=conferenciaAtual;fecharConferencia();
+ c.aoConfirmar(c.plano);
+});
+function conclusaoReceitaHtml(r,i,e){
+ var baixa=(r.baixasPedido||[]).filter(function(b){return b.desejado===e.desejado})[0];
+ if(baixa)return '<div class="concluido-box">✓ <strong>Pedido de '+fmtNum(e.desejado)+' concluído</strong> em '+fmtDataHora(baixa.em)+' — estoque já baixado.'
+  +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-receita="'+i+'">↩ Desfazer a baixa</button></div></div>';
+ return '<div class="botoes"><button type="button" class="principal" data-concluir-receita="'+i+'">✓ Concluir pedido e baixar do estoque</button></div>';
+}
+function conclusaoEventoHtml(){
+ if(evento.concluidoEm)return '<div class="concluido-box">✓ <strong>Pedido concluído</strong> em '+fmtDataHora(evento.concluidoEm)+' — estoque já baixado.'
+  +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-evento>↩ Desfazer a baixa</button></div></div>';
+ return '<div class="botoes"><button type="button" class="principal" data-concluir-evento>✓ Concluir pedido e baixar do estoque</button></div>';
+}
+document.addEventListener("click",function(ev){
+ var btn=ev.target.closest?ev.target.closest("[data-concluir-receita],[data-desfazer-receita],[data-concluir-evento],[data-desfazer-evento]"):null;
+ if(!btn)return;
+ if(btn.hasAttribute("data-concluir-receita")){
+  var i=+btn.getAttribute("data-concluir-receita"),r=receitas[i];
+  var desejado=num(r.quantidadeDesejada);if(!r||desejado==null||desejado<=0)return;
+  var plano=planoBaixa([{r:r,qtd:desejado}]);
+  abrirConferencia("Pedido: "+fmtNum(desejado)+" × "+r.nome+". Confira o que sai do estoque:",plano,function(pl){
+   var baixa={em:new Date().toISOString(),desejado:desejado,movimentos:aplicarBaixa(pl)};
+   if(!Array.isArray(r.baixasPedido))r.baixasPedido=[];
+   r.baixasPedido.unshift(baixa);
+   salvar();refrescarTudo();
+   toastBaixa("✓ Pedido concluído e estoque atualizado.",function(){
+    desfazerBaixa(baixa);
+    r.baixasPedido=r.baixasPedido.filter(function(b){return b!==baixa});
+    salvar();refrescarTudo();
+   });
+  });
+ }
+ if(btn.hasAttribute("data-desfazer-receita")){
+  var i2=+btn.getAttribute("data-desfazer-receita"),r2=receitas[i2];
+  var desejado2=num(r2.quantidadeDesejada);
+  var baixa2=(r2.baixasPedido||[]).filter(function(b){return b.desejado===desejado2})[0];
+  if(!baixa2)return;
+  desfazerBaixa(baixa2);
+  r2.baixasPedido=r2.baixasPedido.filter(function(b){return b!==baixa2});
+  salvar();refrescarTudo();
+  toastBaixa("Baixa desfeita — o estoque voltou como estava.",function(){});
+ }
+ if(btn.hasAttribute("data-concluir-evento")){
+  var c=calcularEvento();if(!c.linhas.length)return;
+  var planoEv=planoBaixa(c.linhas.map(function(l){return {r:l.r,qtd:l.qtd}}));
+  abrirConferencia("Evento"+(evento.nome?" \""+evento.nome+"\"":"")+". Confira o que sai do estoque:",planoEv,function(pl){
+   evento.baixa={em:new Date().toISOString(),movimentos:aplicarBaixa(pl)};
+   evento.concluidoEm=evento.baixa.em;
+   salvarEvento();montarEvento();refrescarTudo();
+   toastBaixa("✓ Pedido concluído e estoque atualizado.",function(){
+    desfazerBaixa(evento.baixa);evento.baixa=null;evento.concluidoEm="";
+    salvarEvento();montarEvento();refrescarTudo();
+   });
+  });
+ }
+ if(btn.hasAttribute("data-desfazer-evento")){
+  if(!evento.baixa&&!evento.concluidoEm)return;
+  desfazerBaixa(evento.baixa);evento.baixa=null;evento.concluidoEm="";
+  salvarEvento();montarEvento();refrescarTudo();
+  toastBaixa("Baixa desfeita — o estoque voltou como estava.",function(){});
+ }
+});
+
 function montarDashboard(){
  var el=document.getElementById("dashboard");if(!el)return;
  var comUnit=receitas.map(function(r){return{r:r,unit:custoUnitario(r),preco:num(r.precoVenda)}}).filter(function(x){return x.unit!=null});
