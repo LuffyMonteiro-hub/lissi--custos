@@ -12,7 +12,7 @@ body{margin:0;background:var(--creme) radial-gradient(circle at 18px 18px,rgba(1
 header{background:linear-gradient(180deg,#7d2233,var(--vinho));color:var(--creme);padding:18px 18px 14px;text-align:center;border-bottom:4px solid var(--dourado)}
 header h1{margin:0;font-family:Georgia,"Playfair Display",serif;font-style:italic;font-weight:700;font-size:42px;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.18)}
 header p{margin:4px 0 0;font-size:15px;opacity:.92}.filete{width:72px;height:3px;background:var(--dourado);margin:12px auto 0;border-radius:2px}
-main{max-width:820px;margin:0 auto;padding:16px 14px 120px}
+main{max-width:820px;margin:0 auto;padding:12px 14px 36px}
 .como,.receita{background:var(--branco);border:1px solid var(--borda);border-radius:14px;padding:14px 16px;margin-bottom:14px}
 .como strong{color:var(--vinho)} .como p{margin:6px 0}
 #salvo{position:sticky;top:8px;z-index:5;text-align:center;font-size:15px;font-weight:700;color:#1E5C38;min-height:40px;pointer-events:none}
@@ -37,11 +37,12 @@ button{font-size:16px;font-weight:700;min-height:52px;padding:13px 14px;border-r
 .resultado{margin-top:12px;background:var(--creme);border-radius:10px;padding:12px}
 .resultado .linha{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .pos{color:var(--verde);font-weight:700}.neg{color:var(--vermelho);font-weight:700}
-.sugestoes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.sugestoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .sug{background:var(--branco);border:1px solid var(--borda);border-radius:10px;padding:8px;text-align:center}
 .sug b{display:block;color:var(--vinho)}
-.acoes{position:fixed;left:0;right:0;bottom:0;background:rgba(247,240,227,.97);border-top:1px solid var(--borda);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-.acoes .dentro{max-width:820px;margin:0 auto;display:flex;gap:10px}.acoes button{flex:1}
+.mais-opcoes{margin-top:14px;border:1px dashed var(--borda);border-radius:12px;padding:2px 12px 12px}
+.mais-opcoes>summary{min-height:48px;display:flex;align-items:center;font-size:15px;color:var(--vinho);font-weight:700;cursor:pointer}
+.tirar-x{background:none;border:none;color:var(--vermelho);font-size:14px;min-height:44px;padding:8px 4px;text-decoration:underline}
 footer{text-align:center;font-size:14px;opacity:.9;padding:8px 4px}
 details summary{cursor:pointer;font-weight:700;color:var(--vinho);font-size:18px}
 .modelos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -72,7 +73,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--vinho);font-size:18px
 .avancado>summary{min-height:52px;display:flex;align-items:center;font-size:17px}
 @media(max-width:560px){.campos3{grid-template-columns:1fr 1fr}.sugestoes{grid-template-columns:1fr}}
 /* Preco simples, escala e eventos */
-.sugestoes{grid-template-columns:repeat(3,1fr)}
 button.sug{font:inherit;cursor:pointer;min-height:92px}
 button.sug small{display:block;font-size:13px;margin-top:2px}
 button.sug b{font-size:21px}
@@ -97,10 +97,8 @@ button.sug.escolhida{border:3px solid var(--vinho);background:#FFF3D6}
 .total-evento strong{color:var(--creme);white-space:nowrap;text-align:right}
 @media(max-width:560px){#evento .campos{grid-template-columns:1fr}}
 .aviso-estimativa{font-size:13px;background:#FFF7E6;border:1px solid var(--dourado);border-radius:9px;padding:8px 10px;margin:8px 0}
-@media(max-width:560px){.abas{flex-wrap:wrap}.abas a{flex:1 1 30%}}
 /* Dashboard de indicadores */
 .abas{display:flex;gap:8px;margin-bottom:14px}
-.abas a{flex:1;text-align:center;min-height:52px;display:flex;align-items:center;justify-content:center;background:var(--branco);border:2px solid var(--vinho);color:var(--vinho);border-radius:12px;font-weight:700;text-decoration:none}
 #indicadores h2{margin:0 0 2px;color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:26px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .kpi{background:var(--creme);border:1px solid var(--borda);border-radius:12px;padding:12px}
@@ -139,12 +137,12 @@ button.sug.escolhida{border:3px solid var(--vinho);background:#FFF3D6}
 @keyframes mascoteRespira3d{0%,100%{transform:perspective(520px) rotateX(0) rotateY(0) scale(1)}50%{transform:perspective(520px) rotateX(4deg) rotateY(-5deg) translateZ(10px) scale(1.025)}}
 @keyframes mascoteMexe3d{0%,100%{transform:perspective(520px) rotateY(0) rotateX(0) translateY(0)}50%{transform:perspective(520px) rotateY(11deg) rotateX(4deg) translateY(-2px) translateZ(14px)}}
 @keyframes mascoteBalanca3d{0%,100%{transform:perspective(520px) rotateY(0) rotateX(0)}50%{transform:perspective(520px) rotateY(-11deg) rotateX(3deg) translateZ(12px)}}
-#mascote-btn{position:fixed;right:10px;bottom:142px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;border:2px solid var(--dourado);background:var(--branco);color:var(--vinho);font-size:16px;line-height:1;opacity:.85}
+#mascote-btn{position:fixed;right:10px;bottom:96px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;border:2px solid var(--dourado);background:var(--branco);color:var(--vinho);font-size:16px;line-height:1;opacity:.85}
 @media(prefers-reduced-motion:reduce){#mascote{transition:none;animation:none!important}}
 
 /* Navegacao em subpaginas: uma tela por vez, menos scroll */
 [hidden]{display:none!important}
-header{padding:12px 18px 10px}header h1{font-size:34px}
+header{padding:8px 18px 8px}header h1{font-size:29px}.filete{margin-top:6px}
 .abas{position:sticky;top:8px;z-index:8;background:rgba(247,240,227,.97);padding:6px 0}
 .abas button{flex:1;min-height:52px;background:var(--branco);border:2px solid var(--vinho);color:var(--vinho);border-radius:12px}
 .abas button.ativa{background:var(--vinho);color:var(--creme)}
@@ -200,13 +198,13 @@ body[data-tela="editar"] main{padding-bottom:110px}
 </style>
 </head>
 <body>
-<header><h1>Lissiê</h1><p>Receitas salvas e custos — mude o valor, a conta refaz</p><div class="filete"></div></header>
+<header><h1>Lissiê</h1><div class="filete"></div></header>
 <main>
 <div id="salvo" aria-live="polite"></div>
 <nav class="abas" aria-label="Áreas do site"><button type="button" data-ir="lista">🧁 Receitas</button><button type="button" data-ir="eventos">🎉 Eventos</button><button type="button" data-ir="estoque">📦 Estoque</button><button type="button" data-ir="indicadores">📊 Indicadores</button></nav>
 <div id="tela-lista">
 <section class="como">
-<p><strong>Oi, Giovana!</strong> Escolha uma receita salva pra mexer, ou toque em <strong>Nova receita</strong>. Tudo <strong>salva automático</strong> enquanto você preenche.</p>
+<p><strong>Oi, Giovana!</strong> Toque numa receita pra mexer — tudo <strong>salva automático</strong>.</p>
 <details><summary>Como funciona a conta</summary>
 <p>O custo de cada ingrediente é proporcional: usou 200 g de um pacote de 1 kg que custou R$ 6, entra R$ 1,20 na receita.</p>
 <p>Receita salva pode entrar dentro de outra (ex.: brigadeiro dentro do chocotone). Some sua mão de obra por hora, o custo da cozinha e a embalagem; tudo é dividido pelo rendimento. Depois é só voltar e modificar o valor que mudou.</p>
@@ -220,22 +218,24 @@ body[data-tela="editar"] main{padding-bottom:110px}
 <div id="lista"></div>
 <div id="tela-modelos" hidden>
 <button class="voltar" type="button" data-ir="lista">← Voltar pras receitas</button>
-<section class="como" id="receitas"><strong>Comece com 1 toque:</strong> escolha um modelo parecido com o que você faz. Os ingredientes já vêm listados — você só coloca quanto usou e quanto pagou. Pode tirar ou adicionar o que quiser.
+<section class="como" id="receitas"><strong>Comece com 1 toque:</strong> os ingredientes já vêm listados, você só coloca os valores.
 <div class="modelos" id="modelos"></div></section>
-<button class="principal" id="nova" type="button">＋ Nova receita do zero</button>
+<button class="secundario" id="nova" type="button" style="width:100%">＋ Nova receita do zero</button>
 </div>
 <section class="como" id="eventos" hidden><div id="evento"></div></section>
 <section class="como" id="estoque" hidden><div id="estoque-conteudo"></div></section>
 <section class="como" id="indicadores" hidden><div id="dashboard"></div></section>
 <div id="conferencia" hidden><div class="conferencia-caixa" role="dialog" aria-modal="true" aria-labelledby="conferencia-titulo"><h3 id="conferencia-titulo">Conferir baixa do estoque</h3><div id="conferencia-corpo"></div><div class="botoes"><button type="button" class="secundario" id="conferencia-cancelar">Cancelar</button><button type="button" class="principal" id="conferencia-confirmar" style="flex:1">✓ Confirmar e concluir</button></div></div></div>
 <div id="toast" role="status"><span id="toast-txt"></span><button type="button" id="toast-desfazer">Desfazer</button></div>
-<footer>Os números ficam salvos só neste aparelho. Nada é enviado pra internet.<br>Método: ingrediente proporcional + sub-receita + mão de obra + operacional, dividido pelo rendimento.</footer>
-</main>
-<div class="acoes"><div class="dentro">
-<button class="secundario" id="exportar" type="button">Exportar p/ Paulo</button>
-<button class="secundario" id="importar" type="button">Importar arquivo</button>
+<details class="mais-opcoes" id="mais-gerais"><summary>Mais opções: exportar / importar</summary>
+<div class="botoes">
+<button class="secundario pequeno" id="exportar" type="button">Exportar p/ Paulo</button>
+<button class="secundario pequeno" id="importar" type="button">Importar arquivo</button>
 <input type="file" id="arquivo" accept=".json,application/json" hidden>
-</div></div>
+</div>
+<footer>Os números ficam salvos só neste aparelho.</footer>
+</details>
+</main>
 <datalist id="ingredientes-comuns"></datalist>
 <script>
 "use strict";
@@ -276,8 +276,7 @@ function aplicarNavegacao(rolar){
  mostra("estoque",telaAtual==="estoque");
  mostra("indicadores",telaAtual==="indicadores");
  mostra("lista",telaAtual==="lista"||telaAtual==="editar");
- var acoes=document.querySelector(".acoes");if(acoes)acoes.hidden=(telaAtual==="editar"||telaAtual==="modelos");
- var rodape=document.querySelector("footer");if(rodape)rodape.hidden=(telaAtual==="editar");
+ var maisGerais=document.getElementById("mais-gerais");if(maisGerais)maisGerais.hidden=(telaAtual!=="lista");
  document.querySelectorAll(".receita").forEach(function(sec){
   var id=sec.getAttribute("data-id"),nome=(sec.getAttribute("data-nome")||"").toLowerCase();
   var cartao=sec.querySelector(".cartao-receita"),edicao=sec.querySelector(".edicao");
@@ -447,7 +446,7 @@ function montar(){
  });
  var cont=document.getElementById("continuar");
  var ultima=receitas.filter(function(r){return r.id===abertaId})[0];
- if(ultima){cont.style.display="block";cont.innerHTML="<strong>Continue de onde parou:</strong> <strong>"+esc(ultima.nome)+"</strong>, do jeitinho que você deixou. Tudo salva sozinho.<div class=\"botoes\"><button type=\"button\" class=\"principal\" data-abrir=\""+ultima.id+"\">Continuar essa receita →</button></div>"}
+ if(ultima){cont.style.display="block";cont.innerHTML="<button type=\"button\" class=\"principal\" data-abrir=\""+ultima.id+"\">▶ Continuar: "+esc(ultima.nome)+"</button>"}
  else cont.style.display="none";
  var favs=favoritos();
  var html="";
@@ -457,19 +456,20 @@ function montar(){
    +'<button type="button" class="cartao-receita" data-abrir="'+r.id+'"><span><strong>'+esc(r.nome)+'</strong><small id="card-custo-'+i+'">'+(unit!=null?"Custo "+moeda(unit)+" por unidade":"Ainda sem custo — toque pra preencher")+'</small></span><span class="abrir">Abrir ›</span></button>'
    +'<div class="edicao" hidden>'
    +'<button type="button" class="voltar" data-voltar>← Receitas salvas</button>'
-   +'<h2>'+esc(r.nome)+'</h2><p class="sub">Preencha no seu ritmo: <strong>salva automático</strong> a cada número. No fim, toque em <strong>Pronto</strong>.</p>'
+   +'<h2>'+esc(r.nome)+'</h2>'
    +'<div class="resumo-fixo" id="resumo-'+i+'"></div>'
    +'<div class="passos-chips" role="navigation" aria-label="Passos da receita">'
    +[[1,"Nome"],[2,"Ingredientes"],[3,"Dentro"],[4,"Trabalho"],[5,"Resultado"]].map(function(p){return '<button type="button" class="chip-passo" data-passo="'+p[0]+'"><b>'+p[0]+'</b>'+p[1]+'</button>'}).join("")
    +'</div>'
-   +'<div data-passo-tela="1"><h3 class="passo">1 de 5 — Nome e quantos produtos rende</h3><p class="dica">Ex.: esta receita rende 4 chocotones, ou 20 docinhos. Mudou a quantidade? É só trocar o número, o custo por unidade refaz.</p>';
-  html+='<div class="campos"><div><label>Nome da receita</label><input data-campo="nome" value="'+esc(r.nome)+'"></div>'
-   +campo("Preço de venda por unidade (opcional, R$)",r.precoVenda,'data-campo="precoVenda"')
+   +'<div data-passo-tela="1"><h3 class="passo">Nome e quantos produtos rende</h3><p class="dica">Ex.: rende 4 chocotones, ou 20 docinhos.</p>';
+  html+='<div class="campos"><div style="grid-column:1/-1"><label>Nome da receita</label><input data-campo="nome" value="'+esc(r.nome)+'"></div>'
    +campo("Quantos produtos esta receita rende",r.rendimento,'data-campo="rendimento"')
-   +'<div><label>Unidade do rendimento</label><input data-campo="rendUn" value="'+esc(r.rendUn)+'"></div></div></div>';
-  html+='<div data-passo-tela="2" hidden><h3 class="passo">2 de 5 — Ingredientes</h3><p class="dica">Só dois números por ingrediente: quanto usou e quanto pagou na embalagem. Ex.: usou 200 g, pagou R$ 6 no pacote de 1 kg.</p>';
+   +'</div><details class="mais-opcoes"'+(num(r.precoVenda)!=null?" open":"")+'><summary>Mais opções: preço de venda e unidade</summary><div class="campos">'
+   +campo("Preço de venda por unidade (R$)",r.precoVenda,'data-campo="precoVenda"')
+   +'<div><label>Unidade do rendimento</label><input data-campo="rendUn" value="'+esc(r.rendUn)+'"></div></div></details></div>';
+  html+='<div data-passo-tela="2" hidden><h3 class="passo">Ingredientes</h3><p class="dica">Quanto usou e quanto pagou. Ex.: usou 200 g, pagou R$ 6 no pacote de 1 kg.</p>';
   var jaTem={};r.ingredientes.forEach(function(x){jaTem[(x.nome||"").trim().toLowerCase()]=1});
-  var sugestoes=favs.filter(function(f){return !jaTem[f.nome.toLowerCase()]});
+  var sugestoes=favs.filter(function(f){return !jaTem[f.nome.toLowerCase()]}).slice(0,6);
   if(sugestoes.length)html+='<p class="dica"><strong>Você já usou — toque pra adicionar com o preço lembrado:</strong></p><div class="chips">'
    +sugestoes.map(function(f){return '<button type="button" class="chip" data-acao="add-fav" data-nome="'+esc(f.nome)+'">＋ '+esc(f.nome)+(f.precoCompra!=null?" · "+moeda(num(f.precoCompra)):"")+'</button>'}).join("")+'</div>';
   r.ingredientes.forEach(function(x,j){
@@ -482,42 +482,41 @@ function montar(){
     +campo("Quanto veio na compra",x.qtdCompra,'data-ing="'+j+'" data-campo="qtdCompra"')
     +'<div><label>Unidade da compra</label><select data-ing="'+j+'" data-campo="unCompra">'+opcoesUnidade(x.unCompra)+'</select></div>'
     +'</div><div class="custo-ing">Custo na receita: '+(c!=null?moeda(c):(DIM[x.unUso]!==DIM[x.unCompra]?"— unidades diferentes: confira se é g/kg ou ml/L":"— preencha uso, preço e quantidade comprada"))+'</div>'
-    +'<div class="botoes"><button type="button" class="secundario pequeno" data-acao="tirar-ing" data-j="'+j+'">Tirar ingrediente</button></div></div>';
+    +'<button type="button" class="tirar-x" data-acao="tirar-ing" data-j="'+j+'">Tirar ingrediente</button></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-ing">＋ Adicionar ingrediente</button></div>';
-  html+='<div data-passo-tela="3" hidden><h3 class="passo">3 de 5 — Receita dentro da receita (se tiver)</h3><p class="sub">Use uma receita já salva dentro desta (massa, brigadeiro, compota...). Se não tiver, é só tocar em Próximo.</p>';
+  html+='<div data-passo-tela="3" hidden><h3 class="passo">Receita dentro da receita (se tiver)</h3><p class="sub">Ex.: brigadeiro dentro do chocotone. Se não tiver, toque em Próximo.</p>';
   r.subreceitas.forEach(function(s,j){
    var opts=receitas.filter(function(y){return y.id!==r.id}).map(function(y){
      return '<option value="'+y.id+'"'+(s.receitaId===y.id?" selected":"")+'>'+esc(y.nome)+'</option>'}).join("");
    html+='<div class="linha-ing"><div class="campos"><div><label>Receita salva</label><select data-sub="'+j+'" data-campo="receitaId"><option value="">Escolha...</option>'+opts+'</select></div>'
     +campo("Quantas unidades dela usou",s.quantidade,'data-sub="'+j+'" data-campo="quantidade"')+'</div>'
-    +'<div class="botoes"><button type="button" class="secundario pequeno" data-acao="tirar-sub" data-j="'+j+'">Tirar sub-receita</button></div></div>';
+    +'<button type="button" class="tirar-x" data-acao="tirar-sub" data-j="'+j+'">Tirar sub-receita</button></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-sub">＋ Usar receita salva</button></div>';
-  html+='<div data-passo-tela="4" hidden><h3 class="passo">4 de 5 — Seu trabalho, gás/energia e embalagem</h3><p class="dica">Gás e energia são custos invisíveis: já deixamos uma <strong>estimativa de R$ 2,50 por hora</strong> de forno/cozinha — ajuste se a sua conta for outra. Sem horas preenchidas, a conta usa 1 hora de estimativa.</p><div class="campos">'
+  html+='<div data-passo-tela="4" hidden><h3 class="passo">Seu trabalho, gás/energia e embalagem</h3><p class="dica">Gás e energia: <strong>estimativa de R$ 2,50/hora</strong> — ajuste se a sua conta for outra.</p><div class="campos">'
    +campo("Horas de trabalho",r.horasTrabalho,'data-campo="horasTrabalho"')
    +campo("Valor da sua hora (R$)",r.valorHora,'data-campo="valorHora"')
    +campo("Horas de forno/cozinha",r.horasCozinha,'data-campo="horasCozinha"')
    +campo("Gás e energia por hora — estimativa (R$)",r.gasEnergiaHora,'data-campo="gasEnergiaHora"')
+   +campo("Embalagem da receita toda (R$)",r.embalagem,'data-campo="embalagem"')
+   +'</div><details class="mais-opcoes"'+((num(r.operacionalHora)!=null||num(r.outros)!=null||String(r.intensidade)!=="1")?" open":"")+'><summary>Mais opções (quase nunca precisa)</summary><div class="campos">'
    +campo("Outros da cozinha por hora: água, limpeza (R$)",r.operacionalHora,'data-campo="operacionalHora"')
    +'<div><label>Intensidade de uso da cozinha</label><select data-campo="intensidade">'
    +'<option value="0.5"'+(String(r.intensidade)==="0.5"?" selected":"")+'>Leve (metade)</option>'
    +'<option value="1"'+(String(r.intensidade)==="1"?" selected":"")+'>Média (normal)</option>'
    +'<option value="1.5"'+(String(r.intensidade)==="1.5"?" selected":"")+'>Intensa (forno direto)</option></select></div>'
-   +campo("Embalagem da receita toda (R$)",r.embalagem,'data-campo="embalagem"')
    +campo("Outros custos (R$)",r.outros,'data-campo="outros"')
-   +'</div></div>';
-  html+='<div data-passo-tela="5" hidden><h3 class="passo">5 de 5 — Resultado: analisar</h3><p class="dica">Aqui está a conta pronta: custo por unidade, preço sugerido, sobra, seu ganho de mão de obra e gás/energia.</p>'
+   +'</div></details></div>';
+  html+='<div data-passo-tela="5" hidden><h3 class="passo">Resultado</h3>'
    +'<div class="resultado" id="res-'+i+'"></div>'
-   +'<h4 class="passo">Quer produzir mais? (opcional)</h4><p class="dica">Coloque quantas unidades você quer no total e a conta mostra quantas receitas fazer e a lista de ingredientes, logo aqui em cima.</p><div class="campos">'
+   +'<h4 class="passo">Quer produzir mais? (opcional)</h4><div class="campos">'
    +campo("Quero produzir no total (unidades)",r.quantidadeDesejada,'data-campo="quantidadeDesejada"')
    +'</div>'
-   +'<div class="proximos"><h4>Próximos passos</h4>'
-   +'<button type="button" class="principal" data-acao="pronto">✓ Pronto — receita salva</button>'
-   +'<div class="botoes"><button type="button" class="secundario pequeno" data-acao="usar-evento">🎉 Usar em evento</button>'
-   +'<button type="button" class="secundario pequeno" data-acao="exportar">Exportar p/ Paulo</button></div>'
-   +'<div class="botoes"><button type="button" class="secundario pequeno" data-acao="duplicar">Duplicar receita</button>'
-   +'<button type="button" class="perigo pequeno" data-acao="excluir">Excluir</button></div></div></div>'
+   +'<div class="proximos"><button type="button" class="secundario" data-acao="usar-evento" style="width:100%">🎉 Usar em evento</button>'
+   +'<details class="mais-opcoes"><summary>Mais opções</summary><div class="botoes">'
+   +'<button type="button" class="secundario pequeno" data-acao="duplicar">Duplicar receita</button>'
+   +'<button type="button" class="perigo pequeno" data-acao="excluir">Excluir</button></div></details></div></div>'
    +'<div class="nav-passos"><div class="dentro"><button type="button" class="secundario" data-nav="anterior">← Anterior</button>'
    +'<button type="button" class="principal" data-nav="proximo">Próximo →</button></div></div>'
    +'</div></section>';
@@ -536,9 +535,7 @@ function atualizar(i){
  if(total==null){el.innerHTML='<div class="faltando">Falta pouco: preencha <strong>quanto usou</strong> e <strong>quanto pagou</strong> num ingrediente que o custo aparece aqui.</div>';return}
  var h="";
  if(unit==null)h+='<div class="faltando">Custo da receita toda: <strong>'+moeda(total)+'</strong>. Agora preencha <strong>quantos produtos ela rende</strong> (Passo 1) pra ver o custo de cada um.</div>';
- else{
-  h+='<div class="heroi"><span>Custo de cada '+esc((r.rendUn||"unidade").replace(/s$/,""))+'</span><strong>'+moeda(unit)+'</strong></div>';
- }
+ else{}
  /* Conta discriminada, sempre */
  h+='<div class="detalhe-conta"><strong>De onde vem esse custo (receita toda):</strong>';
  h+='<div class="linha"><span>Ingredientes</span><strong>'+moeda(comp.ingredientes)+'</strong></div>';
@@ -836,7 +833,7 @@ function listaCompraHtml(mapa,faltantes){
   var tem=estoqueDe(x.nome,x.dim),extra="";
   if(tem!=null){
    var falta=x.total-tem;
-   if(falta>0.0001){extra='<br><small>você tem '+fmtQtd(tem,x.dim)+' · <strong class="neg">falta '+fmtQtd(falta,x.dim)+'</strong></small>';faltas.push({nome:x.nome,dim:x.dim,falta:falta})}
+   if(falta>0.0001){extra='<br><small>você tem '+fmtQtd(tem,x.dim)+'</small>';faltas.push({nome:x.nome,dim:x.dim,falta:falta})}
    else extra='<br><small class="pos">✓ você já tem '+fmtQtd(tem,x.dim)+' no estoque</small>';
   }
   return '<li><span>'+esc(x.nome)+extra+'</span><strong>'+fmtQtd(x.total,x.dim)+'</strong></li>';
@@ -912,22 +909,21 @@ function salvarEvento(){
 }
 function montarEvento(){
  var el=document.getElementById("evento");if(!el)return;
- var h='<h2>🎉 Orçamento de evento grande</h2><p class="sub">Dê um nome ao evento, escolha a receita e quantas unidades o cliente quer. A conta mostra quantas receitas fazer, a lista de compras, o custo, seu ganho e o preço pra cobrar. Cada orçamento fica salvo aqui pra reabrir e editar depois.</p>';
+ var h='<h2>🎉 Evento grande</h2><p class="sub">Nomeie, escolha a receita e a quantidade — o orçamento fica salvo aqui.</p>';
  var salvos=eventos.filter(eventoTemConteudo);
  if(salvos.length){
-  h+='<p class="dica"><strong>📂 Eventos salvos</strong> — toque pra abrir:</p><div class="eventos-salvos">'
+  h+='<div class="eventos-salvos">'
    +salvos.map(function(e){return '<button type="button" class="secundario'+(e.id===evento.id?" atual":"")+'" data-ev-abrir="'+e.id+'">'+esc(e.nome||"Evento sem nome")+(e.data?" · "+e.data.split("-").reverse().join("/"):"")+(e.concluidoEm?" ✓ concluído":"")+'</button>'}).join("")
    +'</div>';
  }
  h+='<div class="campos"><div><label>Nome do evento</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: aniversário da Maria, casamento da Ana"></div>'
   +'<div><label>Data do evento (opcional)</label><input type="date" data-ev="data" value="'+esc(evento.data)+'"></div></div>';
- h+='<div class="botoes"><button type="button" class="secundario" data-ev-acao="novo">＋ Novo evento</button>'
-  +(eventoTemConteudo(evento)?'<button type="button" class="secundario" data-ev-acao="excluir">🗑 Excluir este orçamento</button>':"")+'</div>';
+ h+='<div class="botoes"><button type="button" class="secundario pequeno" data-ev-acao="novo">＋ Novo evento</button></div>';
  evento.itens.forEach(function(item,j){
   var opts=receitas.map(function(r){return '<option value="'+r.id+'"'+(item.receitaId===r.id?" selected":"")+'>'+esc(r.nome)+'</option>'}).join("");
   h+='<div class="evento-item"><div class="campos"><div><label>Produto (receita salva)</label><select data-ev-item="'+j+'" data-ev-campo="receitaId"><option value="">Escolha a receita...</option>'+opts+'</select></div>'
    +campo("Quantas unidades o cliente quer",item.quantidade,'data-ev-item="'+j+'" data-ev-campo="quantidade"')
-   +'</div><div class="botoes"><button type="button" class="secundario pequeno" data-ev-acao="tirar" data-j="'+j+'">Tirar produto</button></div></div>';
+   +'</div><button type="button" class="tirar-x" data-ev-acao="tirar" data-j="'+j+'">Tirar produto</button></div>';
  });
  h+='<button type="button" class="secundario" data-ev-acao="add">＋ Adicionar outro produto</button>';
  h+='<div class="campos" style="margin-top:10px"><div><label>Preço pra cobrar</label><select data-ev="precoModo">'
@@ -935,8 +931,9 @@ function montarEvento(){
   +'<option value="2"'+(evento.precoModo==="2"?" selected":"")+'>Dobro do custo</option>'
   +'<option value="2.5"'+(evento.precoModo==="2.5"?" selected":"")+'>Duas vezes e meia o custo</option>'
   +'<option value="3"'+(evento.precoModo==="3"?" selected":"")+'>Triplo do custo</option></select></div>'
-  +campo("Custo extra do evento: entrega, ajudante (R$)",evento.extra,'data-ev="extra"')
-  +'</div><div id="evento-resumo"></div>';
+  +'</div><details class="mais-opcoes"'+(num(evento.extra)!=null?" open":"")+'><summary>Mais opções: custo extra e excluir</summary><div class="campos">'
+  +campo("Custo extra: entrega, ajudante (R$)",evento.extra,'data-ev="extra"')
+  +'</div>'+(eventoTemConteudo(evento)?'<div class="botoes"><button type="button" class="perigo pequeno" data-ev-acao="excluir">🗑 Excluir este orçamento</button></div>':"")+'</details><div id="evento-resumo"></div>';
  el.innerHTML=h;
  el.querySelectorAll("input,select").forEach(function(inp){
   inp.addEventListener("input",function(){
@@ -1015,7 +1012,7 @@ function atualizarEvento(){
   h+='<div class="linha"><span>'+esc(l.r.nome)+' × '+fmtNum(l.qtd)+'</span><strong>'+l.e.inteiras+' receita(s) → produz '+fmtNum(l.e.produz)+(l.e.sobra>0?" (sobram "+fmtNum(l.e.sobra)+")":"")+'</strong></div>';
   h+=prontoEstoqueHtml(l.r.nome,l.qtd);
  });
- h+='<div class="linha"><span>Total de receitas pra fazer</span><strong>'+c.receitasTotal+'</strong></div>';
+ if(c.linhas.length>1)h+='<div class="linha"><span>Total de receitas pra fazer</span><strong>'+c.receitasTotal+'</strong></div>';
  if(c.horasTrab>0)h+='<div class="linha"><span>Seu tempo de trabalho estimado</span><strong>'+fmtNum(c.horasTrab)+' h</strong></div>';
  if(c.horasCoz>0)h+='<div class="linha"><span>Tempo de forno/cozinha</span><strong>'+fmtNum(c.horasCoz)+' h</strong></div>';
  h+='<div class="detalhe-conta"><strong>Custo discriminado:</strong>';
@@ -1039,7 +1036,7 @@ function atualizarEvento(){
  if(c.temTrabalho)h+='<div class="linha"><span>Seu ganho total (mão de obra + sobra)</span><strong>'+moeda(c.tot.trabalho+c.sobra)+'</strong></div>';
  h+='</div>';
  h+=conclusaoEventoHtml();
- h+='<div class="botoes"><button type="button" class="secundario" id="copiar-orcamento" style="flex:1">📋 Copiar orçamento pra enviar</button></div>';
+ h+='<div class="botoes"><button type="button" class="principal" id="copiar-orcamento" style="flex:1">📋 Copiar orçamento pra enviar</button></div>';
  el.innerHTML=h;
  var btn=document.getElementById("copiar-orcamento");
  if(btn)btn.addEventListener("click",function(){
@@ -1069,10 +1066,10 @@ function qtdEstoqueTexto(e){
 }
 function montarEstoque(){
  var el=document.getElementById("estoque-conteudo");if(!el)return;
- var h='<h2>📦 Estoque da Lissiê</h2><p class="sub">Cadastre o que você <strong>já tem</strong> — ingredientes e produtos prontos. Ao montar uma receita grande ou um evento, eu comparo com o necessário, mostro a <strong>lista de falta</strong> e, ao <strong>concluir um pedido</strong>, dou baixa aqui do que foi usado. Só entra o que você colocar aqui, nada inventado.</p>';
+ var h='<h2>📦 Estoque</h2><p class="sub">O que você <strong>já tem</strong>. Eu mostro a <strong>lista de falta</strong> dos pedidos e dou baixa ao concluir.</p>';
  var jaTem={};estoque.forEach(function(e){jaTem[e.nome.trim().toLowerCase()]=1});
- var sugestoes=favoritos().filter(function(f){return !jaTem[f.nome.toLowerCase()]});
- var prontos=receitas.filter(function(r){return !jaTem[r.nome.trim().toLowerCase()]}).slice(0,6);
+ var sugestoes=favoritos().filter(function(f){return !jaTem[f.nome.toLowerCase()]}).slice(0,8);
+ var prontos=receitas.filter(function(r){return !jaTem[r.nome.trim().toLowerCase()]}).slice(0,Math.max(0,8-sugestoes.length));
  if(sugestoes.length||prontos.length){
   h+='<p class="dica"><strong>Toque pra adicionar o que você já usa:</strong></p><div class="chips">'
    +sugestoes.map(function(f){return '<button type="button" class="chip" data-est-add="'+esc(f.nome)+'" data-est-un="'+esc(f.unUso||"g")+'">＋ '+esc(f.nome)+'</button>'}).join("")
@@ -1094,8 +1091,8 @@ function montarEstoque(){
    +'<div class="botoes"><button type="button" class="principal" data-est-pronto style="flex:1">✓ Pronto</button>'
    +'<button type="button" class="perigo" data-est-tirar="'+j+'" aria-label="Remover do estoque">Remover</button></div></div>';
  });
- h+='<div class="botoes"><button type="button" class="principal" data-est-novo>＋ Adicionar item ao estoque</button></div>';
- h+='<p class="dica" style="margin-top:10px">Produto pronto: cadastre com o mesmo nome da receita (ex.: Brownie) em unidades — no evento eu mostro quanto falta produzir.</p>';
+ h+='<div class="botoes"><button type="button" class="secundario" data-est-novo style="flex:1">＋ Adicionar outro item</button></div>';
+ h+='<p class="dica" style="margin-top:10px">Produto pronto: mesmo nome da receita, em unidades.</p>';
  el.innerHTML=h;
  el.querySelectorAll("input,select").forEach(function(inp){
   inp.addEventListener("input",function(){
@@ -1268,12 +1265,12 @@ function conclusaoReceitaHtml(r,i,e){
  var baixa=(r.baixasPedido||[]).filter(function(b){return b.desejado===e.desejado})[0];
  if(baixa)return '<div class="concluido-box">✓ <strong>Pedido de '+fmtNum(e.desejado)+' concluído</strong> em '+fmtDataHora(baixa.em)+' — estoque já baixado.'
   +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-receita="'+i+'">↩ Desfazer a baixa</button></div></div>';
- return '<div class="botoes"><button type="button" class="principal" data-concluir-receita="'+i+'">✓ Concluir pedido e baixar do estoque</button></div>';
+ return '<div class="botoes"><button type="button" class="secundario" data-concluir-receita="'+i+'" style="flex:1">✓ Concluir pedido e baixar do estoque</button></div>';
 }
 function conclusaoEventoHtml(){
  if(evento.concluidoEm)return '<div class="concluido-box">✓ <strong>Pedido concluído</strong> em '+fmtDataHora(evento.concluidoEm)+' — estoque já baixado.'
   +'<div class="botoes"><button type="button" class="secundario pequeno" data-desfazer-evento>↩ Desfazer a baixa</button></div></div>';
- return '<div class="botoes"><button type="button" class="principal" data-concluir-evento>✓ Concluir pedido e baixar do estoque</button></div>';
+ return '<div class="botoes"><button type="button" class="secundario" data-concluir-evento style="flex:1">✓ Concluir pedido e baixar do estoque</button></div>';
 }
 document.addEventListener("click",function(ev){
  var btn=ev.target.closest?ev.target.closest("[data-concluir-receita],[data-desfazer-receita],[data-concluir-evento],[data-desfazer-evento]"):null;
@@ -1334,7 +1331,7 @@ function montarDashboard(){
  var custoMedio=media(comUnit.map(function(x){return x.unit}));
  var margemMedia=media(comPreco.map(function(x){return (x.preco-x.unit)/x.preco*100}));
  var markupMedio=media(comPreco.map(function(x){return x.preco/x.unit}));
- var h='<h2>📊 Indicadores da Lissiê</h2><p class="sub">Calculados das suas receitas salvas, neste aparelho. Nada é inventado: indicador sem dado mostra o que preencher.</p>';
+ var h='<h2>📊 Indicadores</h2><p class="sub">Das suas receitas salvas, neste aparelho.</p>';
  h+='<div class="kpis">'
   +'<div class="kpi"><span>Receitas com custo calculado</span><strong>'+comUnit.length+'<span style="font-size:18px"> / '+receitas.length+'</span></strong><small>'+(comUnit.length?'Continue preenchendo pra ver o resto.':'Preencha uso, preço e rendimento numa receita pra começar.')+'</small></div>'
   +'<div class="kpi"><span>Custo médio por unidade</span><strong>'+(custoMedio!=null?moeda(custoMedio):'—')+'</strong><small>'+(custoMedio!=null?'Média simples das receitas calculadas (unidades diferentes).':'Aparece quando uma receita tiver custo e rendimento.')+'</small></div>'
@@ -1351,7 +1348,7 @@ function montarDashboard(){
   h+='<div class="barra-empilhada" role="img" aria-label="Distribuição do custo: '+cats.map(function(c){return c[1]+' '+(tot[c[0]]/soma*100).toFixed(0)+'%'}).join(", ")+'">'
    +cats.map(function(c){return '<div style="width:'+(tot[c[0]]/soma*100)+'%;background:'+c[2]+'"></div>'}).join("")+'</div>'
    +'<ul class="legenda">'+cats.map(function(c){return '<li><span><span class="ponto" style="background:'+c[2]+'"></span>'+c[1]+'</span><strong>'+(tot[c[0]]/soma*100).toFixed(0)+'% · '+moeda(tot[c[0]])+'</strong></li>'}).join("")+'</ul>'
-   +'<p class="dica">Soma das receitas calculadas, com sub-receita repartida nas categorias dela.</p>';
+   +'';
  }else h+='<div class="faltando">Preencha os ingredientes de uma receita que a divisão do custo aparece aqui.</div>';
  h+='</div>';
  /* Mais caras / baratas */
@@ -1374,7 +1371,7 @@ function montarDashboard(){
  if(topIng.length){
   var max=topIng[0].total;
   h+=topIng.map(function(x){return '<div class="barra-linha"><div class="rot"><span>'+esc(x.nome)+'</span><strong>'+moeda(x.total)+'</strong></div><div class="barra-fundo"><div class="barra-preenchida" style="width:'+(x.total/max*100)+'%"></div></div></div>'}).join("")
-   +'<p class="dica">Custo direto somado nas receitas onde o ingrediente entra.</p>';
+   +'';
  }else h+='<div class="faltando">Preencha uso e preço dos ingredientes que os mais pesados aparecem aqui.</div>';
  h+='</div>';
  /* Variacao de preco */
@@ -1387,11 +1384,6 @@ function montarDashboard(){
   }).join("")+'</ul>';
  }else h+='<div class="faltando">Quando você atualizar o preço de um ingrediente já preenchido, a variação (subiu ou caiu, e quanto) fica registrada aqui.</div>';
  h+='</div>';
- /* Futuro */
- h+='<div class="bloco"><h3>Em breve</h3><div class="em-breve">'
-  +'<div class="kpi"><span>Vendas e encomendas</span><strong>Em breve</strong><small>Quando registrar pedidos aqui.</small></div>'
-  +'<div class="kpi"><span>Faturamento e ticket médio</span><strong>Em breve</strong><small>Sem dado inventado até lá.</small></div>'
-  +'</div></div>';
  el.innerHTML=h;
 }
 document.addEventListener("click",function(ev){
