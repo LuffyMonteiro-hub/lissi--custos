@@ -70,7 +70,31 @@ details summary{cursor:pointer;font-weight:700;color:var(--vinho);font-size:18px
 #toast button{background:var(--dourado);color:#2E1F14;border:none;min-height:48px;padding:10px 18px}
 .avancado{border:1px dashed var(--borda);border-radius:12px;padding:4px 12px 12px;margin-top:16px}
 .avancado>summary{min-height:52px;display:flex;align-items:center;font-size:17px}
-@media(max-width:560px){.campos3{grid-template-columns:1fr 1fr}.sugestoes{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.campos3{grid-template-columns:1fr 1fr}.sugestoes{grid-template-columns:1fr}}
+/* Preco simples, escala e eventos */
+.sugestoes{grid-template-columns:repeat(3,1fr)}
+button.sug{font:inherit;cursor:pointer;min-height:92px}
+button.sug small{display:block;font-size:13px;margin-top:2px}
+button.sug b{font-size:21px}
+button.sug.escolhida{border:3px solid var(--vinho);background:#FFF3D6}
+.detalhe-conta{border-top:1px dashed var(--borda);border-bottom:1px dashed var(--borda);padding:8px 0;margin:8px 0}
+.escala{background:var(--branco);border:2px solid var(--dourado);border-radius:12px;padding:12px;margin-top:12px}
+.escala h4{margin:0 0 6px;color:var(--vinho);font-size:18px}
+.compra{list-style:none;margin:8px 0;padding:0}
+.compra li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dotted var(--borda);font-size:16px}
+.compra li:last-child{border-bottom:none}
+#eventos h2{margin:0 0 2px;color:var(--vinho);font-family:Georgia,serif;font-style:italic;font-size:26px}
+.evento-item{border:1px solid var(--borda);border-radius:12px;padding:10px;margin:10px 0;background:#FFFaf0}
+.total-evento{background:var(--vinho);color:var(--creme);border-radius:12px;padding:14px;margin-top:12px}
+.total-evento .linha{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.total-evento .grande{font-size:30px;font-weight:800}
+.escala .linha{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.escala .linha strong{text-align:right}
+.total-evento .linha span{flex:1}
+.total-evento strong{color:var(--creme);white-space:nowrap;text-align:right}
+@media(max-width:560px){#evento .campos{grid-template-columns:1fr}}
+.aviso-estimativa{font-size:13px;background:#FFF7E6;border:1px solid var(--dourado);border-radius:9px;padding:8px 10px;margin:8px 0}
+@media(max-width:560px){.abas{flex-wrap:wrap}.abas a{flex:1 1 30%}}
 /* Dashboard de indicadores */
 .abas{display:flex;gap:8px;margin-bottom:14px}
 .abas a{flex:1;text-align:center;min-height:52px;display:flex;align-items:center;justify-content:center;background:var(--branco);border:2px solid var(--vinho);color:var(--vinho);border-radius:12px;font-weight:700;text-decoration:none}
@@ -127,8 +151,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--vinho);font-size:18px
 <p>Receita salva pode entrar dentro de outra (ex.: brigadeiro dentro do chocotone). Some sua mão de obra por hora, o custo da cozinha e a embalagem; tudo é dividido pelo rendimento. Depois é só voltar e modificar o valor que mudou.</p>
 </details>
 </section>
-<nav class="abas" aria-label="Áreas do site"><a href="#receitas">🧁 Receitas</a><a href="#indicadores">📊 Indicadores</a></nav>
+<nav class="abas" aria-label="Áreas do site"><a href="#receitas">🧁 Receitas</a><a href="#eventos">🎉 Eventos</a><a href="#indicadores">📊 Indicadores</a></nav>
 <section class="como" id="continuar"></section>
+<section class="como" id="eventos"><div id="evento"></div></section>
 <section class="como" id="indicadores"><div id="dashboard"></div></section>
 <section class="como" id="receitas"><strong>Comece com 1 toque:</strong> escolha um modelo parecido com o que você faz. Os ingredientes já vêm listados — você só coloca quanto usou e quanto pagou. Pode tirar ou adicionar o que quiser.
 <div class="modelos" id="modelos"></div></section>
@@ -186,7 +211,16 @@ var CHAVE="lissie-receitas-v2", CHAVE_ANTIGA="lissie-custos-v1";
 var seq=Date.now();
 function id(){return "r"+(++seq)+Math.floor(Math.random()*999)}
 function ing(nome){return{nome:nome||"",usado:"",unUso:"g",precoCompra:"",qtdCompra:"",unCompra:"kg"}}
-function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
+function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
+function normalizarReceita(r){
+ if(!r||typeof r!=="object")return receita("Nova receita");
+ var base=receita(r.nome||"Nova receita");
+ Object.keys(base).forEach(function(k){if(r[k]==null)r[k]=base[k]});
+ if(!Array.isArray(r.ingredientes)||!r.ingredientes.length)r.ingredientes=[ing()];
+ if(!Array.isArray(r.subreceitas))r.subreceitas=[];
+ if(r.gasEnergiaHora==="")r.gasEnergiaHora="2,50";
+ return r;
+}
 var receitas=[];
 function num(v){if(v===""||v==null)return null;var s=String(v).trim();if(s.indexOf(",")>=0)s=s.replace(/\./g,"").replace(",",".");var n=parseFloat(s);return isNaN(n)?null:n}
 function moeda(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
@@ -201,21 +235,9 @@ function custoIngrediente(x){
  return preco*(usado*FATOR[x.unUso])/(qtd*FATOR[x.unCompra]);
 }
 function custoReceita(r,vistos){
- vistos=vistos||{};
- if(vistos[r.id])return null; vistos[r.id]=1;
- var total=0,tem=false;
- r.ingredientes.forEach(function(x){var c=custoIngrediente(x);if(c!=null){total+=c;tem=true}});
- r.subreceitas.forEach(function(s){
-   var sub=receitas.filter(function(y){return y.id===s.receitaId})[0];
-   var q=num(s.quantidade);
-   if(sub&&q!=null){var cu=custoUnitario(sub,Object.assign({},vistos));if(cu!=null){total+=cu*q;tem=true}}
- });
- var ht=num(r.horasTrabalho),vh=num(r.valorHora);
- if(ht!=null&&vh!=null){total+=ht*vh;tem=true}
- var hc=num(r.horasCozinha),op=num(r.operacionalHora),inten=num(r.intensidade)||1;
- if(hc!=null&&op!=null){total+=hc*op*inten;tem=true}
- ["embalagem","outros"].forEach(function(c){var v=num(r[c]);if(v!=null){total+=v;tem=true}});
- return tem?total:null;
+ var c=componentes(r,vistos);
+ if(!c.tem)return null;
+ return c.ingredientes+c.trabalho+c.gasEnergia+c.operacional+c.embalagem;
 }
 function custoUnitario(r,vistos){
  var total=custoReceita(r,vistos),rend=num(r.rendimento);
@@ -230,7 +252,7 @@ function salvar(){
 function carregar(){
  try{
   var bruto=localStorage.getItem(CHAVE);
-  if(bruto){var d=JSON.parse(bruto);if(d&&Array.isArray(d.receitas)&&d.receitas.length){receitas=d.receitas;return}}
+  if(bruto){var d=JSON.parse(bruto);if(d&&Array.isArray(d.receitas)&&d.receitas.length){receitas=d.receitas.map(normalizarReceita);return}}
  }catch(e){}
  receitas=PRESETS.map(function(n){return receita(n)});
  /* Migração da versão anterior: produtos já preenchidos viram receitas, sem perder valores. */
@@ -279,10 +301,10 @@ function montar(){
   var unit=custoUnitario(r);
   html+='<section class="receita" data-i="'+i+'"><details data-detalhe="'+r.id+'"'+(r.id===abertaId?" open":"")+'><summary><div class="resumo-receita"><h2>'+esc(r.nome)+'</h2><span class="abrir">'+(unit!=null?moeda(unit)+"/un. · ":"")+'toque pra abrir</span></div></summary>'
    +'<p class="sub">Receita salva — volte quando quiser e mude só o valor.</p>'
-   +'<h3 class="passo">Passo 1 — Nome e rendimento</h3><p class="dica">Ex.: rende 4 chocotones, ou 20 docinhos.</p>';
+   +'<h3 class="passo">Passo 1 — Nome e quantos produtos rende</h3><p class="dica">Ex.: esta receita rende 4 chocotones, ou 20 docinhos. Mudou a quantidade? É só trocar o número, o custo por unidade refaz.</p>';
   html+='<div class="campos"><div><label>Nome da receita</label><input data-campo="nome" value="'+esc(r.nome)+'"></div>'
    +campo("Preço de venda por unidade (opcional, R$)",r.precoVenda,'data-campo="precoVenda"')
-   +campo("Rendimento — quantas unidades rende",r.rendimento,'data-campo="rendimento"')
+   +campo("Quantos produtos esta receita rende",r.rendimento,'data-campo="rendimento"')
    +'<div><label>Unidade do rendimento</label><input data-campo="rendUn" value="'+esc(r.rendUn)+'"></div></div>';
   html+='<h3 class="passo">Passo 2 — Ingredientes</h3><p class="dica">Só dois números por ingrediente: quanto usou e quanto pagou na embalagem. Ex.: usou 200 g, pagou R$ 6 no pacote de 1 kg.</p>';
   var jaTem={};r.ingredientes.forEach(function(x){jaTem[(x.nome||"").trim().toLowerCase()]=1});
@@ -313,11 +335,12 @@ function montar(){
     +'<div class="botoes"><button type="button" class="secundario pequeno" data-acao="tirar-sub" data-j="'+j+'">Tirar sub-receita</button></div></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-sub">＋ Usar receita salva</button>';
-  html+='<h3 class="passo">Seu trabalho e embalagem</h3><p class="dica">Se não souber algum valor, deixa em branco por enquanto — dá pra voltar depois.</p><div class="campos">'
+  html+='<h3 class="passo">Seu trabalho, gás/energia e embalagem</h3><p class="dica">Gás e energia são custos invisíveis: já deixamos uma <strong>estimativa de R$ 2,50 por hora</strong> de forno/cozinha — ajuste se a sua conta for outra. Sem horas preenchidas, a conta usa 1 hora de estimativa.</p><div class="campos">'
    +campo("Horas de trabalho",r.horasTrabalho,'data-campo="horasTrabalho"')
    +campo("Valor da sua hora (R$)",r.valorHora,'data-campo="valorHora"')
-   +campo("Horas de uso da cozinha",r.horasCozinha,'data-campo="horasCozinha"')
-   +campo("Custo operacional por hora (R$)",r.operacionalHora,'data-campo="operacionalHora"')
+   +campo("Horas de forno/cozinha",r.horasCozinha,'data-campo="horasCozinha"')
+   +campo("Gás e energia por hora — estimativa (R$)",r.gasEnergiaHora,'data-campo="gasEnergiaHora"')
+   +campo("Outros da cozinha por hora: água, limpeza (R$)",r.operacionalHora,'data-campo="operacionalHora"')
    +'<div><label>Intensidade de uso da cozinha</label><select data-campo="intensidade">'
    +'<option value="0.5"'+(String(r.intensidade)==="0.5"?" selected":"")+'>Leve (metade)</option>'
    +'<option value="1"'+(String(r.intensidade)==="1"?" selected":"")+'>Média (normal)</option>'
@@ -325,30 +348,47 @@ function montar(){
    +campo("Embalagem da receita toda (R$)",r.embalagem,'data-campo="embalagem"')
    +campo("Outros custos (R$)",r.outros,'data-campo="outros"')
    +'</div>';
-  html+='</details><div class="resultado" id="res-'+i+'"></div>';
+  html+='</details>';
+  html+='<h3 class="passo">Passo 5 — Quer produzir mais? (opcional)</h3><p class="dica">Coloque quantas unidades você quer no total e a conta mostra quantas receitas fazer e a lista de ingredientes.</p><div class="campos">'
+   +campo("Quero produzir no total (unidades)",r.quantidadeDesejada,'data-campo="quantidadeDesejada"')
+   +'</div><div class="resultado" id="res-'+i+'"></div>';
   html+='<div class="botoes"><button type="button" class="secundario pequeno" data-acao="duplicar">Duplicar receita</button>'
    +'<button type="button" class="perigo pequeno" data-acao="excluir">Excluir</button></div></details></section>';
  });
  if(!receitas.length)html='<section class="como vazio"><strong>Nenhuma receita ainda</strong><p>Toque num modelo aqui em cima — os ingredientes já vêm listados, você só coloca os valores.</p></section>';
  document.getElementById("lista").innerHTML=html;
- ligar(); receitas.forEach(function(_,i){atualizar(i)}); montarDashboard();
+ ligar(); receitas.forEach(function(_,i){atualizar(i)}); montarEvento(); montarDashboard();
 }
 function atualizar(i){
  var r=receitas[i],el=document.getElementById("res-"+i);if(!el)return;
- var total=custoReceita(r),unit=custoUnitario(r),preco=num(r.precoVenda);
+ var total=custoReceita(r),unit=custoUnitario(r),preco=num(r.precoVenda),comp=componentes(r);
  if(total==null){el.innerHTML='<div class="faltando">Falta pouco: preencha <strong>quanto usou</strong> e <strong>quanto pagou</strong> num ingrediente que o custo aparece aqui.</div>';return}
  var h="";
- if(unit==null)h+='<div class="faltando">Custo da receita toda: <strong>'+moeda(total)+'</strong>. Agora preencha o <strong>rendimento</strong> (Passo 1) pra ver o custo de cada unidade.</div>';
+ if(unit==null)h+='<div class="faltando">Custo da receita toda: <strong>'+moeda(total)+'</strong>. Agora preencha <strong>quantos produtos ela rende</strong> (Passo 1) pra ver o custo de cada um.</div>';
  else{
-  h+='<div class="heroi"><span>Custo por unidade</span><strong>'+moeda(unit)+'</strong></div>';
-  h+='<div class="linha"><span>Custo total da receita</span><strong>'+moeda(total)+'</strong></div>';
-  h+='<div class="sugestoes">'+[2,2.5,2.7,3].map(function(m){
-    return '<div class="sug"><span>Venda '+String(m).replace(".",",")+'×</span><b>'+moeda(unit*m)+'</b></div>'}).join("")+'</div>';
+  h+='<div class="heroi"><span>Custo de cada '+esc((r.rendUn||"unidade").replace(/s$/,""))+'</span><strong>'+moeda(unit)+'</strong></div>';
+ }
+ /* Conta discriminada, sempre */
+ h+='<div class="detalhe-conta"><strong>De onde vem esse custo (receita toda):</strong>';
+ h+='<div class="linha"><span>Ingredientes</span><strong>'+moeda(comp.ingredientes)+'</strong></div>';
+ if(comp.temTrabalho)h+='<div class="linha"><span>💪 Seu ganho de mão de obra'+(comp.horasTrabalho>0?" ("+fmtNum(comp.horasTrabalho)+" h)":"")+'</span><strong class="pos">'+moeda(comp.trabalho)+'</strong></div>';
+ else h+='<div class="linha"><span>💪 Seu ganho de mão de obra</span><span>preencha suas horas e o valor da hora no Passo 4</span></div>';
+ h+='<div class="linha"><span>🔥 Gás e energia (estimativa'+(comp.gasEstimadoSemHoras?", 1 h":"")+")</span><strong>"+moeda(comp.gasEnergia)+'</strong></div>';
+ if(comp.operacional>0)h+='<div class="linha"><span>Outros da cozinha</span><strong>'+moeda(comp.operacional)+'</strong></div>';
+ if(comp.embalagem>0)h+='<div class="linha"><span>Embalagem e outros</span><strong>'+moeda(comp.embalagem)+'</strong></div>';
+ h+='<div class="linha"><span><strong>Custo total da receita</strong></span><strong>'+moeda(total)+'</strong></div></div>';
+ if(unit!=null){
+  h+='<p class="dica"><strong>Por quanto vender?</strong> Toque numa opção pra usar esse preço:</p><div class="sugestoes">'
+   +[[2,"Dobro do custo"],[2.5,"Duas vezes e meia"],[3,"Triplo do custo"]].map(function(op){
+     var p=unit*op[0],escolhida=preco!=null&&Math.abs(preco-p)<0.01;
+     return '<button type="button" class="sug'+(escolhida?" escolhida":"")+'" data-usar-preco="'+i+'" data-mult="'+op[0]+'"><span>'+op[1]+'</span><b>'+moeda(p)+'</b><small>sobra '+moeda(p-unit)+' por unidade</small></button>'}).join("")
+   +'</div>';
   if(preco!=null&&preco>0){
    var margem=preco-unit,pct=margem/preco*100,classe=margem>=0?"pos":"neg";
-   h+='<div class="linha"><span>No seu preço de '+moeda(preco)+' sobra</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'%)</span></div>';
+   h+='<div class="linha" style="margin-top:8px"><span>No seu preço de '+moeda(preco)+' sobra, além da sua mão de obra já contada</span><span class="'+classe+'">'+moeda(margem)+' ('+pct.toFixed(0)+'%)</span></div>';
   }
  }
+ h+=escalaHtml(r);
  el.innerHTML=h;
 }
 function ligar(){
@@ -375,7 +415,7 @@ function ligar(){
     inp.classList.toggle("invalido",nv!=null&&nv<0);
     salvar();
     /* Recalcula sem remontar a tela, pra não perder o foco enquanto digita. */
-    receitas.forEach(function(_,k){atualizar(k)}); montarDashboard();
+    receitas.forEach(function(_,k){atualizar(k)}); montarDashboard(); atualizarEvento();
     if(campoNome==="nome")sec.querySelector("h2").textContent=inp.value;
    });
    inp.addEventListener("focus",function(){
@@ -423,12 +463,12 @@ function baixar(nome,conteudo,tipo){
 }
 document.getElementById("exportar").addEventListener("click",function(){
  var hoje=new Date().toISOString().slice(0,10);
- baixar("receitas-lissie-"+hoje+".json",JSON.stringify({exportadoEm:new Date().toISOString(),versao:2,receitas:receitas,historicoPrecos:historicoPrecos},null,2),"application/json");
- var linhas=[["Receita","Rendimento","Custo total","Custo por unidade","Preço de venda","Sobra por unidade","Sugestão 2x","Sugestão 2,5x","Sugestão 2,7x","Sugestão 3x"]];
+ baixar("receitas-lissie-"+hoje+".json",JSON.stringify({exportadoEm:new Date().toISOString(),versao:2,receitas:receitas,historicoPrecos:historicoPrecos,evento:evento},null,2),"application/json");
+ var linhas=[["Receita","Rendimento","Custo total","Custo por unidade","Preço de venda","Sobra por unidade","Dobro do custo","Duas vezes e meia","Triplo do custo","Mão de obra (ganho)","Gás e energia (estimativa)"]];
  receitas.forEach(function(r){
   var total=custoReceita(r),unit=custoUnitario(r),preco=num(r.precoVenda);
   linhas.push([r.nome,num(r.rendimento)??"",total??"",unit??"",preco??"",
-   (unit!=null&&preco!=null)?preco-unit:"",unit!=null?unit*2:"",unit!=null?unit*2.5:"",unit!=null?unit*2.7:"",unit!=null?unit*3:""]);
+   (unit!=null&&preco!=null)?preco-unit:"",unit!=null?unit*2:"",unit!=null?unit*2.5:"",unit!=null?unit*3:"",componentes(r).trabalho,componentes(r).gasEnergia]);
  });
  var csv=linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\n");
  baixar("receitas-lissie-"+hoje+".csv","﻿"+csv,"text/csv;charset=utf-8");
@@ -441,7 +481,7 @@ arquivo.addEventListener("change",function(){
  leitor.onload=function(){
   try{
    var d=JSON.parse(leitor.result);
-   if(d&&Array.isArray(d.receitas)){receitas=d.receitas;if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}}
+   if(d&&Array.isArray(d.receitas)){receitas=d.receitas.map(normalizarReceita);if(d.evento&&Array.isArray(d.evento.itens)){evento=d.evento;salvarEvento()}if(d.historicoPrecos&&Array.isArray(d.historicoPrecos.variacoes)){historicoPrecos=d.historicoPrecos;try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}}}
    else if(d&&Array.isArray(d.produtos)){
     /* Arquivo da versão anterior: produtos preenchidos viram receitas. */
     d.produtos.forEach(function(p){
@@ -487,24 +527,214 @@ function registrarVariacao(nome,antes,depois){
  try{localStorage.setItem(CHAVE_PRECOS,JSON.stringify(historicoPrecos))}catch(e){}
 }
 function componentes(r,vistos){
- vistos=vistos||{};var c={ingredientes:0,trabalho:0,operacional:0,embalagem:0,tem:false};
+ vistos=vistos||{};var c={ingredientes:0,trabalho:0,gasEnergia:0,operacional:0,embalagem:0,tem:false,temTrabalho:false,horasTrabalho:0,horasCozinha:0,gasEstimadoSemHoras:false};
  if(vistos[r.id])return c;vistos[r.id]=1;
  r.ingredientes.forEach(function(x){var v=custoIngrediente(x);if(v!=null){c.ingredientes+=v;c.tem=true}});
  r.subreceitas.forEach(function(s){
   var sub=receitas.filter(function(y){return y.id===s.receitaId})[0],q=num(s.quantidade),rend=sub?num(sub.rendimento):null;
   if(sub&&q!=null&&rend!=null&&rend>0){
    var sc=componentes(sub,Object.assign({},vistos));
-   if(sc.tem){["ingredientes","trabalho","operacional","embalagem"].forEach(function(k){c[k]+=sc[k]*q/rend});c.tem=true}
+   if(sc.tem){["ingredientes","trabalho","gasEnergia","operacional","embalagem"].forEach(function(k){c[k]+=sc[k]*q/rend});
+    c.horasTrabalho+=sc.horasTrabalho*q/rend;c.horasCozinha+=sc.horasCozinha*q/rend;
+    if(sc.temTrabalho)c.temTrabalho=true;c.tem=true}
   }
  });
  var ht=num(r.horasTrabalho),vh=num(r.valorHora);
- if(ht!=null&&vh!=null){c.trabalho+=ht*vh;c.tem=true}
+ if(ht!=null&&vh!=null){c.trabalho+=ht*vh;c.horasTrabalho+=ht;c.temTrabalho=true;c.tem=true}
  var hc=num(r.horasCozinha),op=num(r.operacionalHora),inten=num(r.intensidade)||1;
+ if(hc!=null)c.horasCozinha+=hc;
  if(hc!=null&&op!=null){c.operacional+=hc*op*inten;c.tem=true}
  ["embalagem","outros"].forEach(function(k){var v=num(r[k]);if(v!=null){c.embalagem+=v;c.tem=true}});
+ /* Gas e energia: custo invisivel sempre discriminado. Estimativa editavel
+    (padrao R$ 2,50/h). Sem horas de cozinha, assume 1h so como estimativa,
+    e so entra na conta se a receita ja tiver algum outro custo. */
+ var taxaGas=num(r.gasEnergiaHora);if(taxaGas==null||taxaGas<0)taxaGas=2.5;
+ if(c.tem||hc!=null){
+  var horasGas=hc!=null?hc:1;
+  if(hc==null)c.gasEstimadoSemHoras=true;
+  c.gasEnergia+=horasGas*taxaGas*inten;c.tem=true;
+ }
  return c;
 }
+function fmtNum(n){return n.toLocaleString("pt-BR",{maximumFractionDigits:2})}
+function fmtQtd(base,dim){
+ if(dim==="massa")return base>=1000?fmtNum(base/1000)+" kg":fmtNum(base)+" g";
+ if(dim==="volume")return base>=1000?fmtNum(base/1000)+" L":fmtNum(base)+" ml";
+ return fmtNum(base)+" un.";
+}
+function coletarIngredientes(r,vezes,mapa,faltantes,vistos){
+ mapa=mapa||{};faltantes=faltantes||[];vistos=vistos||{};
+ if(vistos[r.id])return mapa;vistos[r.id]=1;
+ r.ingredientes.forEach(function(x){
+  var nome=(x.nome||"").trim();if(!nome)return;
+  var usado=num(x.usado);
+  if(usado==null){if(faltantes.indexOf(nome)<0)faltantes.push(nome);return}
+  var dim=DIM[x.unUso],k=nome.toLowerCase()+"|"+dim;
+  if(!mapa[k])mapa[k]={nome:nome,dim:dim,total:0};
+  mapa[k].total+=usado*FATOR[x.unUso]*vezes;
+ });
+ r.subreceitas.forEach(function(s){
+  var sub=receitas.filter(function(y){return y.id===s.receitaId})[0],q=num(s.quantidade),rend=sub?num(sub.rendimento):null;
+  if(sub&&q!=null&&rend!=null&&rend>0)coletarIngredientes(sub,vezes*q/rend,mapa,faltantes,Object.assign({},vistos));
+  else if(sub&&faltantes.indexOf(sub.nome+" (sub-receita)")<0)faltantes.push(sub.nome+" (sub-receita)");
+ });
+ return mapa;
+}
+function listaCompraHtml(mapa,faltantes){
+ var itens=Object.keys(mapa).map(function(k){return mapa[k]}).sort(function(a,b){return a.nome.localeCompare(b.nome)});
+ var h="";
+ if(itens.length)h+='<ul class="compra">'+itens.map(function(x){return '<li><span>'+esc(x.nome)+'</span><strong>'+fmtQtd(x.total,x.dim)+'</strong></li>'}).join("")+'</ul>';
+ if(faltantes&&faltantes.length)h+='<div class="aviso-estimativa">⚠️ Sem quantidade preenchida, não entrou na lista: '+esc(faltantes.join(", "))+'.</div>';
+ return h;
+}
+function escalaReceita(r,desejado){
+ var rend=num(r.rendimento),total=custoReceita(r);
+ if(desejado==null||desejado<=0||rend==null||rend<=0||total==null)return null;
+ var exatas=desejado/rend,inteiras=Math.ceil(exatas-1e-9),produz=inteiras*rend;
+ var comp=componentes(r);
+ return {desejado:desejado,rend:rend,exatas:exatas,inteiras:inteiras,produz:produz,sobra:produz-desejado,
+  custoTotal:total*inteiras,comp:comp};
+}
+function escalaHtml(r){
+ var desejado=num(r.quantidadeDesejada);
+ if(desejado==null||desejado<=0)return "";
+ var e=escalaReceita(r,desejado);
+ if(!e)return '<div class="escala"><h4>🎯 Pra produzir '+fmtNum(desejado)+'</h4><div class="faltando">Preencha quantos produtos a receita rende (Passo 1) que eu calculo quantas receitas fazer.</div></div>';
+ var faltantes=[],mapa=coletarIngredientes(r,e.inteiras,{},faltantes);
+ var h='<div class="escala"><h4>🎯 Pra produzir '+fmtNum(e.desejado)+' '+esc(r.rendUn||"unidades")+'</h4>';
+ h+='<div class="linha"><span>Receitas necessárias</span><strong>'+fmtNum(e.exatas)+' → faça '+e.inteiras+' inteira(s)</strong></div>';
+ h+='<div class="linha"><span>Vai produzir</span><strong>'+fmtNum(e.produz)+(e.sobra>0?" (sobram "+fmtNum(e.sobra)+")":"")+'</strong></div>';
+ h+='<div class="linha"><span>Custo total dessas receitas</span><strong>'+moeda(e.custoTotal)+'</strong></div>';
+ if(e.comp.temTrabalho)h+='<div class="linha"><span>Seu ganho de mão de obra</span><strong class="pos">'+moeda(e.comp.trabalho*e.inteiras)+'</strong></div>';
+ h+='<div class="linha"><span>Gás e energia (estimativa)</span><strong>'+moeda(e.comp.gasEnergia*e.inteiras)+'</strong></div>';
+ if(e.comp.horasTrabalho>0)h+='<div class="linha"><span>Tempo seu de trabalho</span><strong>'+fmtNum(e.comp.horasTrabalho*e.inteiras)+' h</strong></div>';
+ h+='<p class="dica" style="margin-top:8px"><strong>Lista de compras (ingredientes no total):</strong></p>'+listaCompraHtml(mapa,faltantes)+'</div>';
+ return h;
+}
 function media(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null}
+
+/* ===== Orcamento de eventos grandes ===== */
+var CHAVE_EVENTO="lissie-evento-v1";
+var evento={nome:"",data:"",precoModo:"dela",extra:"",itens:[{receitaId:"",quantidade:""}]};
+try{var evSalvo=JSON.parse(localStorage.getItem(CHAVE_EVENTO)||"null");
+ if(evSalvo&&Array.isArray(evSalvo.itens)&&evSalvo.itens.length)evento=evSalvo;}catch(e){}
+function salvarEvento(){try{localStorage.setItem(CHAVE_EVENTO,JSON.stringify(evento))}catch(e){}}
+function montarEvento(){
+ var el=document.getElementById("evento");if(!el)return;
+ var h='<h2>🎉 Orçamento de evento grande</h2><p class="sub">Escolha a receita e quantas unidades o cliente quer. A conta mostra quantas receitas fazer, a lista de compras, o custo, seu ganho e o preço pra cobrar.</p>';
+ h+='<div class="campos"><div><label>Nome do evento/cliente (opcional)</label><input data-ev="nome" value="'+esc(evento.nome)+'" placeholder="Ex.: casamento da Ana"></div>'
+  +'<div><label>Data do evento (opcional)</label><input type="date" data-ev="data" value="'+esc(evento.data)+'"></div></div>';
+ evento.itens.forEach(function(item,j){
+  var opts=receitas.map(function(r){return '<option value="'+r.id+'"'+(item.receitaId===r.id?" selected":"")+'>'+esc(r.nome)+'</option>'}).join("");
+  h+='<div class="evento-item"><div class="campos"><div><label>Produto (receita salva)</label><select data-ev-item="'+j+'" data-ev-campo="receitaId"><option value="">Escolha a receita...</option>'+opts+'</select></div>'
+   +campo("Quantas unidades o cliente quer",item.quantidade,'data-ev-item="'+j+'" data-ev-campo="quantidade"')
+   +'</div><div class="botoes"><button type="button" class="secundario pequeno" data-ev-acao="tirar" data-j="'+j+'">Tirar produto</button></div></div>';
+ });
+ h+='<button type="button" class="secundario" data-ev-acao="add">＋ Adicionar outro produto</button>';
+ h+='<div class="campos" style="margin-top:10px"><div><label>Preço pra cobrar</label><select data-ev="precoModo">'
+  +'<option value="dela"'+(evento.precoModo==="dela"?" selected":"")+'>Usar o preço de venda dela</option>'
+  +'<option value="2"'+(evento.precoModo==="2"?" selected":"")+'>Dobro do custo</option>'
+  +'<option value="2.5"'+(evento.precoModo==="2.5"?" selected":"")+'>Duas vezes e meia o custo</option>'
+  +'<option value="3"'+(evento.precoModo==="3"?" selected":"")+'>Triplo do custo</option></select></div>'
+  +campo("Custo extra do evento: entrega, ajudante (R$)",evento.extra,'data-ev="extra"')
+  +'</div><div id="evento-resumo"></div>';
+ el.innerHTML=h;
+ el.querySelectorAll("input,select").forEach(function(inp){
+  inp.addEventListener("input",function(){
+   if(inp.hasAttribute("data-ev-item"))evento.itens[+inp.getAttribute("data-ev-item")][inp.getAttribute("data-ev-campo")]=inp.value;
+   else evento[inp.getAttribute("data-ev")]=inp.value;
+   salvarEvento();atualizarEvento();
+  });
+ });
+ el.querySelectorAll("button[data-ev-acao]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var a=btn.getAttribute("data-ev-acao");
+   if(a==="add")evento.itens.push({receitaId:"",quantidade:""});
+   if(a==="tirar"){evento.itens.splice(+btn.getAttribute("data-j"),1);if(!evento.itens.length)evento.itens=[{receitaId:"",quantidade:""}]}
+   salvarEvento();montarEvento();
+  });
+ });
+ atualizarEvento();
+}
+function calcularEvento(){
+ var linhas=[],mapa={},faltantes=[],avisos=[];
+ var tot={ingredientes:0,trabalho:0,gasEnergia:0,operacional:0,embalagem:0};
+ var custoTotal=0,precoTotal=0,unidades=0,receitasTotal=0,horasTrab=0,horasCoz=0,temTrabalho=false;
+ evento.itens.forEach(function(item){
+  var r=receitas.filter(function(y){return y.id===item.receitaId})[0];
+  var qtd=num(item.quantidade);
+  if(!r||qtd==null||qtd<=0)return;
+  var e=escalaReceita(r,qtd);
+  if(!e){avisos.push(r.nome+": preencha quantos produtos a receita rende e os ingredientes pra entrar na conta.");return}
+  var unit=custoUnitario(r),precoDela=num(r.precoVenda),precoUnit;
+  if(evento.precoModo==="dela"){
+   if(precoDela!=null&&precoDela>0)precoUnit=precoDela;
+   else{precoUnit=unit*2.5;avisos.push(r.nome+": sem preço de venda preenchido — usei duas vezes e meia o custo como sugestão.")}
+  }else precoUnit=unit*parseFloat(evento.precoModo);
+  coletarIngredientes(r,e.inteiras,mapa,faltantes);
+  Object.keys(tot).forEach(function(k){tot[k]+=e.comp[k]*e.inteiras});
+  if(e.comp.temTrabalho)temTrabalho=true;
+  else avisos.push(r.nome+": suas horas/valor da hora não preenchidos — seu ganho de mão de obra não entrou.");
+  custoTotal+=e.custoTotal;precoTotal+=precoUnit*qtd;unidades+=qtd;receitasTotal+=e.inteiras;
+  horasTrab+=e.comp.horasTrabalho*e.inteiras;horasCoz+=e.comp.horasCozinha*e.inteiras;
+  linhas.push({r:r,qtd:qtd,e:e,unit:unit,precoUnit:precoUnit});
+ });
+ var extra=num(evento.extra)||0;
+ custoTotal+=extra;
+ return {linhas:linhas,mapa:mapa,faltantes:faltantes,avisos:avisos,tot:tot,extra:extra,
+  custoTotal:custoTotal,precoTotal:precoTotal,unidades:unidades,receitasTotal:receitasTotal,
+  horasTrab:horasTrab,horasCoz:horasCoz,temTrabalho:temTrabalho,sobra:precoTotal-custoTotal};
+}
+function atualizarEvento(){
+ var el=document.getElementById("evento-resumo");if(!el)return;
+ var c=calcularEvento();
+ if(!c.linhas.length){el.innerHTML='<div class="faltando" style="margin-top:12px">Escolha uma receita e a quantidade que o orçamento aparece aqui, com lista de compras e preço pra cobrar.</div>'
+  +(c.avisos.length?'<div class="aviso-estimativa">⚠️ '+esc(c.avisos.join(" "))+'</div>':"");return}
+ var h='<div class="escala"><h4>📋 Resumo do orçamento'+(evento.nome?" — "+esc(evento.nome):"")+'</h4>';
+ if(evento.data){
+  var dias=Math.ceil((new Date(evento.data+"T12:00:00")-new Date())/86400000);
+  h+='<div class="linha"><span>Data do evento</span><strong>'+evento.data.split("-").reverse().join("/")+(dias>=0?" (faltam "+dias+" dia(s))":" (data já passou)")+'</strong></div>';
+ }
+ c.linhas.forEach(function(l){
+  h+='<div class="linha"><span>'+esc(l.r.nome)+' × '+fmtNum(l.qtd)+'</span><strong>'+l.e.inteiras+' receita(s) → produz '+fmtNum(l.e.produz)+(l.e.sobra>0?" (sobram "+fmtNum(l.e.sobra)+")":"")+'</strong></div>';
+ });
+ h+='<div class="linha"><span>Total de receitas pra fazer</span><strong>'+c.receitasTotal+'</strong></div>';
+ if(c.horasTrab>0)h+='<div class="linha"><span>Seu tempo de trabalho estimado</span><strong>'+fmtNum(c.horasTrab)+' h</strong></div>';
+ if(c.horasCoz>0)h+='<div class="linha"><span>Tempo de forno/cozinha</span><strong>'+fmtNum(c.horasCoz)+' h</strong></div>';
+ h+='<div class="detalhe-conta"><strong>Custo discriminado:</strong>';
+ h+='<div class="linha"><span>Ingredientes</span><strong>'+moeda(c.tot.ingredientes)+'</strong></div>';
+ if(c.temTrabalho)h+='<div class="linha"><span>💪 Seu ganho de mão de obra</span><strong class="pos">'+moeda(c.tot.trabalho)+'</strong></div>';
+ h+='<div class="linha"><span>🔥 Gás e energia (estimativa)</span><strong>'+moeda(c.tot.gasEnergia)+'</strong></div>';
+ if(c.tot.operacional>0)h+='<div class="linha"><span>Outros da cozinha</span><strong>'+moeda(c.tot.operacional)+'</strong></div>';
+ if(c.tot.embalagem>0)h+='<div class="linha"><span>Embalagem e outros</span><strong>'+moeda(c.tot.embalagem)+'</strong></div>';
+ if(c.extra>0)h+='<div class="linha"><span>Custo extra do evento</span><strong>'+moeda(c.extra)+'</strong></div>';
+ h+='<div class="linha"><span><strong>Custo total</strong></span><strong>'+moeda(c.custoTotal)+'</strong></div>';
+ if(c.unidades>0)h+='<div class="linha"><span>Custo por unidade pedida</span><strong>'+moeda(c.custoTotal/c.unidades)+'</strong></div>';
+ h+='</div>';
+ h+='<p class="dica"><strong>🛒 Lista de compras (tudo somado):</strong></p>'+listaCompraHtml(c.mapa,c.faltantes);
+ if(c.avisos.length)h+='<div class="aviso-estimativa">⚠️ '+esc(c.avisos.join(" "))+'</div>';
+ h+='</div>';
+ h+='<div class="total-evento"><div class="linha"><span>Preço pra cobrar do cliente</span><span class="grande">'+moeda(c.precoTotal)+'</span></div>';
+ if(c.unidades>0)h+='<div class="linha"><span>Por unidade</span><strong>'+moeda(c.precoTotal/c.unidades)+'</strong></div>';
+ h+='<div class="linha"><span>Entrada de 50% pra reservar</span><strong>'+moeda(c.precoTotal/2)+'</strong></div>';
+ h+='<div class="linha"><span>Restante na entrega/retirada</span><strong>'+moeda(c.precoTotal/2)+'</strong></div>';
+ h+='<div class="linha"><span>Sobra além da sua mão de obra</span><strong>'+moeda(c.sobra)+'</strong></div>';
+ if(c.temTrabalho)h+='<div class="linha"><span>Seu ganho total (mão de obra + sobra)</span><strong>'+moeda(c.tot.trabalho+c.sobra)+'</strong></div>';
+ h+='</div>';
+ h+='<div class="botoes"><button type="button" class="principal" id="copiar-orcamento">📋 Copiar orçamento pra enviar</button></div>';
+ el.innerHTML=h;
+ var btn=document.getElementById("copiar-orcamento");
+ if(btn)btn.addEventListener("click",function(){
+  var txt="Orçamento Lissiê"+(evento.nome?" — "+evento.nome:"")+"\n"
+   +c.linhas.map(function(l){return "• "+l.r.nome+": "+fmtNum(l.qtd)+" unidades — "+moeda(l.precoUnit*l.qtd)}).join("\n")
+   +"\nTotal: "+moeda(c.precoTotal)+"\nEntrada de 50% pra reservar: "+moeda(c.precoTotal/2)
+   +"\nRestante na entrega/retirada: "+moeda(c.precoTotal/2);
+  function feito(){btn.textContent="✓ Copiado! É só colar no WhatsApp";}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(feito,function(){prompt("Copie o orçamento:",txt)});
+  else prompt("Copie o orçamento:",txt);
+ });
+}
+
 function montarDashboard(){
  var el=document.getElementById("dashboard");if(!el)return;
  var comUnit=receitas.map(function(r){return{r:r,unit:custoUnitario(r),preco:num(r.precoVenda)}}).filter(function(x){return x.unit!=null});
@@ -518,13 +748,13 @@ function montarDashboard(){
   +'<div class="kpi"><span>Receitas com custo calculado</span><strong>'+comUnit.length+'<span style="font-size:18px"> / '+receitas.length+'</span></strong><small>'+(comUnit.length?'Continue preenchendo pra ver o resto.':'Preencha uso, preço e rendimento numa receita pra começar.')+'</small></div>'
   +'<div class="kpi"><span>Custo médio por unidade</span><strong>'+(custoMedio!=null?moeda(custoMedio):'—')+'</strong><small>'+(custoMedio!=null?'Média simples das receitas calculadas (unidades diferentes).':'Aparece quando uma receita tiver custo e rendimento.')+'</small></div>'
   +'<div class="kpi"><span>Margem média no seu preço</span><strong>'+(margemMedia!=null?margemMedia.toFixed(0)+'%':'—')+'</strong><small>'+(margemMedia!=null?'Preço médio de '+markupMedio.toFixed(1).replace(".",",")+'× o custo, em '+comPreco.length+' receita(s) com preço.':'Preencha o preço de venda das receitas pra ver.')+'</small></div>'
-  +'<div class="kpi'+(abaixo.length?' alerta':'')+'"><span>⚠️ Abaixo de 2× o custo</span><strong>'+abaixo.length+'</strong><small>'+(comPreco.length?(abaixo.length?'Preço apertado — vale rever: '+abaixo.map(function(x){return esc(x.r.nome)}).join(", ")+'.':'Nenhuma receita com preço está apertada. 🎉'):'Sem preço de venda preenchido ainda.')+'</small></div>'
+  +'<div class="kpi'+(abaixo.length?' alerta':'')+'"><span>⚠️ Abaixo do dobro do custo</span><strong>'+abaixo.length+'</strong><small>'+(comPreco.length?(abaixo.length?'Preço apertado — vale rever: '+abaixo.map(function(x){return esc(x.r.nome)}).join(", ")+'.':'Nenhuma receita com preço está apertada. 🎉'):'Sem preço de venda preenchido ainda.')+'</small></div>'
   +'</div>';
  /* Distribuicao de custo */
- var tot={ingredientes:0,trabalho:0,operacional:0,embalagem:0};
+ var tot={ingredientes:0,trabalho:0,gasEnergia:0,operacional:0,embalagem:0};
  receitas.forEach(function(r){var c=componentes(r);if(c.tem)Object.keys(tot).forEach(function(k){tot[k]+=c[k]})});
  var soma=Object.keys(tot).reduce(function(a,k){return a+tot[k]},0);
- var cats=[["ingredientes","Ingredientes","#6E1A26"],["trabalho","Seu trabalho","#B08D4A"],["operacional","Cozinha (operacional)","#2E7D4F"],["embalagem","Embalagem e outros","#C9A86A"]];
+ var cats=[["ingredientes","Ingredientes","#6E1A26"],["trabalho","Seu trabalho","#B08D4A"],["gasEnergia","Gás e energia (estimativa)","#8A5A2B"],["operacional","Outros da cozinha","#2E7D4F"],["embalagem","Embalagem e outros","#C9A86A"]];
  h+='<div class="bloco"><h3>Pra onde vai o custo</h3>';
  if(soma>0){
   h+='<div class="barra-empilhada" role="img" aria-label="Distribuição do custo: '+cats.map(function(c){return c[1]+' '+(tot[c[0]]/soma*100).toFixed(0)+'%'}).join(", ")+'">'
@@ -573,6 +803,14 @@ function montarDashboard(){
   +'</div></div>';
  el.innerHTML=h;
 }
+document.addEventListener("click",function(ev){
+ var b=ev.target.closest?ev.target.closest("[data-usar-preco]"):null;
+ if(!b)return;
+ var i=+b.getAttribute("data-usar-preco"),unit=custoUnitario(receitas[i]);
+ if(unit==null)return;
+ receitas[i].precoVenda=(unit*parseFloat(b.getAttribute("data-mult"))).toFixed(2).replace(".",",");
+ salvar();montar();
+});
 carregar();montar();
 </script>
 <img id="mascote" alt="" aria-hidden="true" loading="lazy">
