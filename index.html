@@ -368,7 +368,7 @@ var CHAVE="lissie-receitas-v2", CHAVE_ANTIGA="lissie-custos-v1";
 var seq=Date.now();
 function id(){return "r"+(++seq)+Math.floor(Math.random()*999)}
 function ing(nome){return{nome:nome||"",usado:"",unUso:"g",precoCompra:"",qtdCompra:"1",unCompra:"kg"}}
-function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",baixasPedido:[],ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
+function receita(nome){return{id:id(),nome:nome||"Nova receita",rendimento:"",rendUn:"unidades",precoVenda:"",quantidadeDesejada:"",baixasPedido:[],ingredientes:[ing()],subreceitas:[],horasTrabalho:"",valorHora:"",ganhoModo:"unidade",ganhoValor:"",horasCozinha:"",gasEnergiaHora:"2,50",operacionalHora:"",intensidade:"1",embalagem:"",outros:""}}
 function normalizarReceita(r){
  if(!r||typeof r!=="object")return receita("Nova receita");
  var base=receita(r.nome||"Nova receita");
@@ -433,6 +433,19 @@ function salvar(){
 function coletarReceitasDaTela(){
  document.querySelectorAll(".receita").forEach(function(sec){
   var r=receitas[+sec.getAttribute("data-i")];if(!r)return;
+  sec.addEventListener("input",function(ev){
+   if(ev.target.getAttribute&&ev.target.getAttribute("data-campo")==="ganhoValor"){receitas[i].ganhoValor=ev.target.value;salvar()}
+  });
+  sec.addEventListener("change",function(ev){
+   if(ev.target.getAttribute&&ev.target.getAttribute("data-campo")==="ganhoValor"){receitas[i].ganhoValor=ev.target.value;salvar();atualizar(i)}
+  });
+  sec.addEventListener("click",function(ev){
+   var bm=ev.target.closest("[data-ganho-modo]");
+   if(bm){coletarTudo();receitas[i].ganhoModo=bm.getAttribute("data-ganho-modo");salvar();atualizar(i);return}
+   var bg=ev.target.closest("[data-usar-ganho]");
+   if(bg){coletarTudo();var rr=receitas[i],uu=custoUnitario(rr),gv=num(rr.ganhoValor);
+    if(uu!=null&&gv!=null&&gv>=0){rr.precoVenda=(uu+(rr.ganhoModo==="total"?gv/num(rr.rendimento):gv)).toFixed(2).replace(".",",");salvar();atualizar(i)}}
+  });
   sec.querySelectorAll("input,select").forEach(function(inp){
    var campoNome=inp.getAttribute("data-campo");if(!campoNome)return;
    if(inp.hasAttribute("data-ing")){var x=r.ingredientes[+inp.getAttribute("data-ing")];if(x)x[campoNome]=inp.value}
@@ -564,10 +577,10 @@ function montar(){
     +'<button type="button" class="tirar-x" data-acao="tirar-sub" data-j="'+j+'">Tirar receita de dentro</button></div>';
   });
   html+='<button type="button" class="secundario" data-acao="add-sub">＋ Usar receita salva</button></div>';
-  html+="<div data-passo-tela=\"4\" hidden><h3 class=\"passo\">Seu trabalho, gás/energia e embalagem</h3><p class=\"dica\">30 min = 0,5 · 1 h 30 = 1,5. Gás/energia é uma <strong>estimativa de R$ 2,50 por hora de fogão/forno</strong> pra esse custo não ficar esquecido — não precisa mexer agora.</p><div class=\"campos\">"
+  html+="<div data-passo-tela=\"4\" hidden><h3 class=\"passo\">Gás/energia, embalagem e seu trabalho (opcional)</h3><p class=\"dica\">30 min = 0,5 · 1 h 30 = 1,5. Gás/energia é uma <strong>estimativa de R$ 2,50 por hora de fogão/forno</strong> pra esse custo não ficar esquecido — não precisa mexer agora.</p><div class=\"campos\">"
    +campo("Horas de trabalho (você mexendo)",r.horasTrabalho,'data-campo="horasTrabalho"')
-   +campo("Valor da sua hora (R$)",r.valorHora,'data-campo="valorHora"')
-   +'<div style="grid-column:1/-1"><p class="dica">Não sabe o valor da sua hora? Ex.: tirar R$ 2.400 no mês trabalhando 160 h = <strong>R$ 15/h</strong>. Comece por um destes e ajuste depois:</p><div class="chips-valor">'
+   +campo("Valor da sua hora (opcional, R$)",r.valorHora,'data-campo="valorHora"')
+   +'<div style="grid-column:1/-1"><p class="dica">Não sabe o valor da sua hora? <strong>Não precisa preencher.</strong> No final da conta (Passo 5) você diz quanto quer ganhar em cima, por unidade ou pela receita toda. Se quiser usar hora, comece por um destes:</p><div class="chips-valor">'
    +[10,15,20].map(function(v){return '<button type="button" class="chip" data-valor-hora="'+v+'">R$ '+v+'/h</button>'}).join("")+'</div></div>'
    +campo("Horas de fogão/forno ligado",r.horasCozinha,'data-campo="horasCozinha"')
    +campo("Gás e energia por hora — estimativa (R$)",r.gasEnergiaHora,'data-campo="gasEnergiaHora"')
@@ -622,14 +635,14 @@ function atualizar(i){
  var h="";
  if(pendencias.length)h+='<div class="aviso-forte">⚠️ Atenção: '+esc(pendencias.join(", "))+' não entrou na conta. Se você usa, volte ao Passo 2; se não usa, tire da lista. O preço abaixo pode estar baixo.</div>';
  if(unit!=null&&unit>200)h+='<div class="aviso-forte">⚠️ Custo por unidade bem alto ('+moeda(unit)+'). Confira se não entrou um zero a mais ou unidade trocada.</div>';
- if(unit!=null)h+='<div class="preco-final-box">Cada unidade ('+esc(r.rendUn||"unidades")+') custa <strong>'+moeda(unit)+'</strong>, já com seu trabalho contado. Abaixo você escolhe por quanto vender.</div>';
+ if(unit!=null)h+='<div class="preco-final-box">Cada unidade ('+esc(r.rendUn||"unidades")+') custa <strong>'+moeda(unit)+'</strong>'+(comp.temTrabalho?", já com seu trabalho contado":" (sem contar seu ganho — você coloca no final)")+'. Abaixo você escolhe por quanto vender.</div>';
  if(unit==null)h+='<div class="faltando">Custo da receita toda: <strong>'+moeda(total)+'</strong>. Agora preencha <strong>quantos produtos ela rende</strong> (Passo 1) pra ver o custo de cada um.</div>';
  else{}
  /* Conta discriminada, sempre */
  h+='<div class="detalhe-conta"><strong>De onde vem esse custo (receita toda):</strong>';
  h+='<div class="linha"><span>Ingredientes</span><strong>'+moeda(comp.ingredientes)+'</strong></div>';
  if(comp.temTrabalho)h+='<div class="linha"><span>💪 Seu ganho de mão de obra'+(comp.horasTrabalho>0?" ("+fmtNum(comp.horasTrabalho)+" h)":"")+'</span><strong class="pos">'+moeda(comp.trabalho)+'</strong></div>';
- else h+='<div class="linha"><span>💪 Seu ganho de mão de obra</span><span>preencha suas horas e o valor da hora no Passo 4</span></div>';
+ else h+='<div class="linha"><span>💪 Seu ganho de mão de obra</span><span>não contado — você define quanto quer ganhar no final, aqui embaixo</span></div>';
  h+='<div class="linha"><span>🔥 Gás e energia (estimativa'+(comp.gasEstimadoSemHoras?", 1 h assumida":"")+')</span><strong>'+moeda(comp.gasEnergia)+'</strong></div>';
  if(comp.operacional>0)h+='<div class="linha"><span>Outros da cozinha</span><strong>'+moeda(comp.operacional)+'</strong></div>';
  if(comp.embalagem>0)h+='<div class="linha"><span>Embalagem e outros</span><strong>'+moeda(comp.embalagem)+'</strong></div>';
@@ -643,7 +656,18 @@ function atualizar(i){
   +'<div class="linha"><span>Gás/energia: '+fmtNum(comp.gasHoras)+' h × '+moeda(comp.gasTaxa)+'/h'+(comp.intensidade!==1?" × intensidade "+fmtNum(comp.intensidade):"")+' (estimativa)</span><strong>'+moeda(comp.gasEnergia)+'</strong></div>'
   +'</details></div>';
  if(unit!=null){
-  h+='<p class="dica"><strong>Por quanto vender?</strong> Na dúvida, comece pelo do meio. Toque numa opção pra usar esse preço:</p><div class="sugestoes">'
+  var ganhoV=num(r.ganhoValor),ganhoModo=r.ganhoModo==="total"?"total":"unidade";
+  var ganhoUnit=ganhoV!=null&&ganhoV>=0?(ganhoModo==="total"?ganhoV/num(r.rendimento):ganhoV):null;
+  h+='<div class="detalhe-conta"><strong>💰 Quanto você quer ganhar em cima?</strong>'
+   +'<p class="dica">Sem precisar saber valor da hora. Escolha por unidade ou pela receita toda (pedido total) e coloque o valor:</p>'
+   +'<div class="chips-valor"><button type="button" class="chip'+(ganhoModo==="unidade"?" escolhida":"")+'" data-ganho-modo="unidade">Por unidade</button>'
+   +'<button type="button" class="chip'+(ganhoModo==="total"?" escolhida":"")+'" data-ganho-modo="total">Pela receita toda</button></div>'
+   +'<div class="campos" style="margin-top:8px">'+campo(ganhoModo==="total"?"Quero ganhar na receita toda (R$)":"Quero ganhar em cada unidade (R$)",r.ganhoValor,'data-campo="ganhoValor"')+'</div>'
+   +(ganhoUnit!=null?'<div class="linha"><span>Custo '+moeda(unit)+' + seu ganho '+moeda(ganhoUnit)+' por unidade'+(ganhoModo==="total"?" ("+moeda(ganhoV)+" na receita toda)":" ("+moeda(ganhoUnit*num(r.rendimento))+" na receita toda)")+'</span><strong class="pos">venda por '+moeda(unit+ganhoUnit)+'</strong></div>'
+     +'<button type="button" class="principal" data-usar-ganho="'+i+'" style="width:100%">Usar '+moeda(unit+ganhoUnit)+' como preço de venda</button>'
+     :'<p class="dica">Ex.: custo R$ 30 + ganhar R$ 20 em cada um = vender por R$ 50.</p>')
+   +'</div>';
+  h+='<p class="dica"><strong>Ou por quanto vender?</strong> Na dúvida, comece pelo do meio. Toque numa opção pra usar esse preço:</p><div class="sugestoes">'
    +[[2,"Dobro do custo","mínimo pra não trabalhar de graça"],[2.5,"Duas vezes e meia","o mais usado pra encomenda direta ⭐"],[3,"Triplo do custo","taxa de app, revenda ou premium"]].map(function(op){
      var p=unit*op[0],escolhida=preco!=null&&Math.abs(preco-p)<0.01;
      return '<button type="button" class="sug'+(escolhida?" escolhida":"")+'" data-usar-preco="'+i+'" data-mult="'+op[0]+'"><span>'+op[1]+'</span><b>'+moeda(p)+'</b><small>'+op[2]+'</small><small>sobram '+moeda(p-unit)+' além do seu trabalho já pago</small></button>'}).join("")
